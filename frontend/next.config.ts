@@ -1,0 +1,38 @@
+import type { NextConfig } from "next";
+import { loadEnvConfig } from "@next/env";
+import path from "node:path";
+
+// Single source of configuration: the repo-root .env (see .env.example).
+loadEnvConfig(path.resolve(process.cwd(), ".."));
+
+const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8000";
+
+const nextConfig: NextConfig = {
+  // Assistant replies stream over the /api proxy; a slow (e.g. local) model can take minutes.
+  experimental: { proxyTimeout: 10 * 60_000 },
+  turbopack: {
+    rules: {
+      "*.css": { loaders: ["@tailwindcss/turbopack"] },
+    },
+  },
+  // All API calls are same-origin (/api/*) and proxied to FastAPI, so session
+  // cookies stay first-party and tokens never reach browser JavaScript.
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
+        ],
+      },
+    ];
+  },
+};
+
+export default nextConfig;

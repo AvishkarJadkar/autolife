@@ -1,0 +1,175 @@
+# API reference (v1)
+
+Base path: `/api/v1`. JSON in and out. Authentication is a session cookie set by `signup`/`login`.
+All non-GET requests require the `X-CSRF-Token` header (value of the `autolife_csrf` cookie;
+`GET /auth/csrf` issues one).
+
+Errors always look like:
+
+```json
+{ "error": { "code": "invalid_credentials", "message": "Incorrect email or password", "details": null } }
+```
+
+`validation_error` responses carry `details: [{ "field": "email", "message": "…" }]`.
+
+## Health
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/health` | Database and Redis checks. 503 when degraded. |
+
+## Auth
+
+| Method | Path | Body | Description |
+|---|---|---|---|
+| GET | `/auth/csrf` | — | Returns `{csrf_token}` and sets the CSRF cookie. |
+| POST | `/auth/signup` | `email, password (10–128), display_name, timezone?` | Creates the account and signs in. 409 `email_taken`. |
+| POST | `/auth/login` | `email, password` | Signs in. 401 `invalid_credentials`, 429 `rate_limited`. |
+| POST | `/auth/logout` | — | Revokes the current session. |
+| GET | `/auth/me` | — | Current user with `profile` and `preferences`. |
+| POST | `/auth/change-password` | `current_password, new_password` | Revokes all other sessions. |
+| GET | `/auth/sessions` | — | Active sessions; `current: true` marks this one. |
+| DELETE | `/auth/sessions/{id}` | — | Revoke one of your sessions. |
+| POST | `/auth/sessions/revoke-others` | — | Revoke every session except this one. |
+
+## Me
+
+| Method | Path | Body | Description |
+|---|---|---|---|
+| PATCH | `/me/profile` | any of `display_name, timezone, locale, lifestyle, focus_areas, work_start, work_end` | Partial update. `null` clears `lifestyle`/working hours. |
+| PATCH | `/me/preferences` | any of `theme, week_starts_on, time_format, notify_in_app, notify_browser, notify_email, daily_briefing, ai_autonomy` | Partial update. |
+| POST | `/me/onboarding/complete` | — | Idempotent. |
+| GET | `/me/activity?scope=all\|security` | — | Latest 50 audit events; `security` returns only `auth.*` events. |
+| DELETE | `/me` | `password, confirm: "DELETE"` | Permanently deletes the account and all data. |
+
+## Today
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/today` | Snapshot of the user's day: `events`, `tasks` (due today + overdue), `task_counts`, `reminders` (next 24h), `reminders_needing_attention`, `habits`, `goals` (active, up to 4), `free_slots`, `free_minutes`, `journaled_today`. |
+
+## Tasks
+
+Due dates (`due_date`, `due_time`) are wall-clock values in the user's timezone.
+`recurrence_rule` is an RRULE body such as `FREQ=WEEKLY;BYDAY=MO` (FREQ must be DAILY, WEEKLY,
+MONTHLY or YEARLY; `DTSTART`/`BYHOUR`/`BYMINUTE`/`BYSECOND` are rejected).
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/tasks` | `view=today\|upcoming\|all\|overdue\|completed`, `q`, `priority`, `tag`, `category`, `goal_id`, `due_from`, `due_to`, `limit`, `offset` | Returns `{items, total}`. `today` includes overdue. |
+| GET | `/tasks/counts` | — | Count per view. |
+| GET | `/tasks/facets` | — | Tags and categories in use. |
+| POST | `/tasks` | `title`, `description?`, `priority?`, `due_date?`, `due_time?`, `category?`, `tags?`, `recurrence_rule?`, `goal_id?`, `subtasks?: string[]` | Recurring tasks need a due date. |
+| GET/PATCH/DELETE | `/tasks/{id}` | partial `TaskUpdate` | Delete is soft. |
+| POST | `/tasks/{id}/complete` | — | Returns `{task, next_task}`; `next_task` is the next occurrence for recurring tasks. |
+| POST | `/tasks/{id}/reopen` | — | |
+| POST | `/tasks/{id}/subtasks` | `title` | Returns the task. |
+| PATCH/DELETE | `/tasks/{id}/subtasks/{sid}` | `title?`, `done?` | Returns the task. |
+
+## Reminders and notifications
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/reminders` | `view=upcoming\|attention\|completed\|all` | `attention` = fired, not yet marked done. |
+| POST | `/reminders` | `title`, `remind_at` (ISO with offset), `notes?`, `category?`, `recurrence_rule?`, `task_id?` | One-time reminders can't be in the past. |
+| GET/PATCH/DELETE | `/reminders/{id}` | partial | Changing the time reactivates a finished reminder. Event reminders only allow `notes`/`category` (400 `managed_by_event`). |
+| POST | `/reminders/{id}/snooze` | `minutes` or `until` | |
+| POST | `/reminders/{id}/complete` | — | Ends a recurring series. |
+| GET | `/notifications` | `unread_only`, `limit` | `{items, unread_count}`. |
+| POST | `/notifications/{id}/read`, `/notifications/read-all` | — | |
+| GET | `/notifications/stream` | — | Server-Sent Events; `event: notification` with a `NotificationOut` payload; heartbeat every 20s. |
+
+## Calendar
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/calendar/occurrences` | `start`, `end` (ISO with offset, ≤100 days) | Expanded occurrences of single and recurring events. |
+| POST | `/calendar/events` | `title`, `start_at`, `end_at`, `all_day?`, `recurrence_rule?`, `location?`, `description?`, `color?`, `remind_minutes_before?`, `task_id?` | Returns `{event, conflicts}`. Conflicts never block saving. |
+| GET/PATCH/DELETE | `/calendar/events/{id}` | partial | PATCH also returns `{event, conflicts}`; edits apply to the whole series. |
+| POST | `/calendar/events/{id}/exclude` | `occurrence_start` | Removes one occurrence of a recurring event. |
+| POST | `/calendar/conflicts` | `start_at`, `end_at`, `exclude_event_id?` | Timed occurrences overlapping the range (all-day events don't count). |
+| GET | `/calendar/free-slots` | `date`, `min_minutes=30` | Free blocks within working hours (09:00–18:00 if unset), from now onward. |
+
+## Journal
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/journal` | `q`, `tag`, `date_from`, `date_to`, `limit`, `offset` | Full-text plus substring search. |
+| GET | `/journal/tags` | — | |
+| GET | `/journal/stats` | `days=30` | `total_entries`, `streak_days`, `mood_by_day`. |
+| POST | `/journal` | `content`, `title?`, `entry_date?` (≤ today), `mood? 1–5`, `tags?` | Markdown content. |
+| GET/PATCH/DELETE | `/journal/{id}` | partial | |
+
+## Goals and habits
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/goals` | `status=active\|completed\|archived` | Each goal includes `progress` (from milestones + linked tasks, else `manual_progress`). |
+| POST | `/goals` | `title`, `description?`, `category?`, `target_date?`, `milestones?: [{title, due_date?}]` | |
+| GET/PATCH/DELETE | `/goals/{id}` | partial, `status`, `manual_progress` | Delete unlinks tasks and habits. |
+| POST | `/goals/{id}/milestones` | `title`, `due_date?` | |
+| PATCH/DELETE | `/goals/{id}/milestones/{mid}` | `title?`, `due_date?`, `done?` | |
+| GET | `/habits` | `include_archived` | Each habit includes `streak`, `best_streak`, `done_today`, `period_count`, `history` (35 days). |
+| POST | `/habits` | `title`, `frequency=daily\|weekly`, `target_per_period` (weekly, 1–7), `color?`, `goal_id?` | |
+| PATCH/DELETE | `/habits/{id}` | partial, `archived?` | Delete removes history. |
+| PUT/DELETE | `/habits/{id}/logs/{date}` | — | Check / uncheck a day (idempotent; not in the future). |
+
+## Assistant
+
+The assistant needs a configured model (`AI_PROVIDER`, see README). Without one, `GET /assistant/status`
+reports `configured: false`, and the endpoints that call the model return `503 ai_not_configured`.
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/assistant/status` | — | `configured`, `provider`, `model`, `message`. |
+| GET | `/assistant/briefing` | `refresh=false` | Model-written daily briefing over today's real data. Cached for 3 hours per user and day. `refresh` is limited to 10 an hour. |
+| GET | `/assistant/conversations` | `q?` | Most recent first. `q` searches titles and message text. |
+| POST | `/assistant/conversations` | `title?` | |
+| GET | `/assistant/conversations/{id}` | — | `messages` (user, assistant, app events), `tool_executions` (with `link` to the record they touched) and `approvals`. |
+| PATCH | `/assistant/conversations/{id}` | `title` | |
+| DELETE | `/assistant/conversations/{id}` | — | Hard delete. Pending approvals from it expire. Records it created stay. |
+| POST | `/assistant/conversations/{id}/messages` | `content` (≤ 8000 chars) | **Server-sent events** (`text/event-stream`), 30 per minute per user. One turn at a time per conversation (`busy` error otherwise). |
+
+Stream events, in order of appearance:
+
+| Event | Data |
+|---|---|
+| `user_message` | The saved user message. |
+| `assistant_start` | A model round begins. |
+| `text` | `{text}`, a streamed chunk of the reply. |
+| `reset` | A retryable provider error happened mid-round; discard this round's text (it is retried once). |
+| `assistant_message` | The saved assistant message for the round (`status`: `ok`, `refused`, `truncated`, `error`). |
+| `tool_start` | `{tool_name}` |
+| `tool` | `{execution, approval}`. `execution.status` is `succeeded`, `failed`, `invalid` or `approval_required`; with an approval nothing has happened yet. |
+| `error` | `{code, message}`, e.g. `ai_timeout`, `ai_rate_limited`, `ai_auth_failed`, `busy`, `tool_rounds_exceeded`. |
+| `done` | `{conversation}` |
+
+Tool calls go through the same services and ownership checks as the REST API. Risk policy:
+read tools run; reversible changes run only when Settings → Assistant → Autonomy is
+"Make reversible changes freely" (otherwise they become approvals); deleting, changing existing
+events and applying a day plan always need approval.
+
+## Approvals
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/approvals` | `status?` (`pending`, `executed`, `failed`, `rejected`, `expired`) | Pending approvals expire after 7 days. |
+| POST | `/approvals/{id}/approve` | — | Re-validates and runs the action. Returns the approval with `status` `executed` or `failed` (+ `error`). `409 approval_not_pending` if already decided. |
+| POST | `/approvals/{id}/reject` | — | Nothing is changed. |
+
+Both decisions are added to the conversation as an app event, so the assistant knows the outcome.
+
+## Memory
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/memories` | `q?`, `status?` (`active`, `proposed`), `kind?` | Returns `{items, proposed_count}`. |
+| POST | `/memories` | `content` (≤ 1000), `kind` (`person`, `project`, `preference`, `goal`, `date`, `commitment`, `fact`) | Duplicates (case-insensitive) return the existing memory. |
+| PATCH | `/memories/{id}` | `content?`, `kind?` | |
+| POST | `/memories/{id}/confirm` | — | Turns an assistant suggestion (`proposed`) into an active memory. |
+| DELETE | `/memories/{id}` | — | Permanent. |
+| DELETE | `/memories` | — | Forget everything (permanent). |
+
+The assistant only saves an active memory when you ask it to remember something; otherwise it can
+only suggest one (`proposed`), which is not used until you keep it. Only active memories relevant to
+the current message are sent to the model, never the whole list.
