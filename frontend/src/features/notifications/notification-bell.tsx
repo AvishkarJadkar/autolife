@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, CalendarDays, CheckCheck, CheckSquare } from "lucide-react";
+import { Bell, BellRing, CalendarDays, CheckCheck, CheckSquare, Workflow } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -66,7 +66,8 @@ function Item({ n, onDone }: { n: Notification; onDone: () => void }) {
   const now = useNow();
   const router = useRouter();
   const read = useMarkNotificationRead();
-  const Icon = n.type === "event" ? CalendarDays : n.link?.startsWith("/tasks") ? CheckSquare : BellRing;
+  const Icon =
+    n.type === "event" ? CalendarDays : n.type === "automation" ? Workflow : n.link?.startsWith("/tasks") ? CheckSquare : BellRing;
   return (
     <button
       type="button"

@@ -1310,6 +1310,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workflows */
+        get: operations["list_workflows_api_v1_automations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automations/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Workflow
+         * @description Turn the schedule on or off, or change its days and time (in the user's timezone).
+         */
+        patch: operations["update_workflow_api_v1_automations__kind__patch"];
+        trace?: never;
+    };
+    "/api/v1/automations/{kind}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Now
+         * @description Queue a run now (goal planning takes `{"goal_id"}`). The worker executes it; poll
+         *     GET /automations/runs/{id} for progress.
+         */
+        post: operations["run_now_api_v1_automations__kind__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automations/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_v1_automations_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automations/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_v1_automations_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automations/runs/{run_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Questions
+         * @description Answer the questions a waiting run asked (or skip them); the run then continues.
+         */
+        post: operations["answer_questions_api_v1_automations_runs__run_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automations/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Run
+         * @description Stop a run. Its proposals still waiting for approval are withdrawn.
+         */
+        post: operations["cancel_run_api_v1_automations_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1384,6 +1516,22 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * AnswersIn
+         * @description Answers in the order of the run's questions (blank = no answer); skip=true skips them.
+         */
+        AnswersIn: {
+            /**
+             * Answers
+             * @default []
+             */
+            answers: string[];
+            /**
+             * Skip
+             * @default false
+             */
+            skip: boolean;
+        };
         /** ApprovalOut */
         ApprovalOut: {
             /**
@@ -1393,6 +1541,8 @@ export interface components {
             id: string;
             /** Conversation Id */
             conversation_id: string | null;
+            /** Automation Run Id */
+            automation_run_id?: string | null;
             /** Tool Name */
             tool_name: string;
             /** Risk */
@@ -2448,6 +2598,124 @@ export interface components {
             /** Remind At */
             remind_at?: string | null;
         };
+        /** RunBrief */
+        RunBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Trigger */
+            trigger: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "waiting" | "succeeded" | "failed" | "cancelled";
+            /** Waiting For */
+            waiting_for: ("approval" | "input") | null;
+            /** Summary */
+            summary: string | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /**
+         * RunInput
+         * @description What to run on. Goal planning needs the goal; other workflows take nothing.
+         */
+        RunInput: {
+            /** Goal Id */
+            goal_id?: string | null;
+        };
+        /** RunOut */
+        RunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Trigger */
+            trigger: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "waiting" | "succeeded" | "failed" | "cancelled";
+            /** Waiting For */
+            waiting_for: ("approval" | "input") | null;
+            /** Summary */
+            summary: string | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Report */
+            report: string | null;
+            /** Questions */
+            questions: string[];
+            /** Steps */
+            steps: components["schemas"]["RunStepOut"][];
+            /** Approvals */
+            approvals: components["schemas"]["ApprovalOut"][];
+        };
+        /** RunStepOut */
+        RunStepOut: {
+            /** Position */
+            position: number;
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "waiting" | "succeeded" | "failed" | "skipped";
+            /** Detail */
+            detail: string | null;
+            /** Error */
+            error: string | null;
+            /** Attempts */
+            attempts: number;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** ScheduleIn */
+        ScheduleIn: {
+            /** Weekdays */
+            weekdays: number[];
+            /**
+             * Time
+             * @description HH:MM, local time
+             */
+            time: string;
+        };
         /** SendEmailIn */
         SendEmailIn: {
             /** To */
@@ -2870,6 +3138,42 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WorkflowOut */
+        WorkflowOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "weekly_review" | "daily_planning" | "email_followup" | "goal_planning";
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Steps */
+            steps: string[];
+            /** Needs */
+            needs: string[];
+            /** Schedulable */
+            schedulable: boolean;
+            /** Input Key */
+            input_key: string | null;
+            /** Enabled */
+            enabled: boolean;
+            schedule: components["schemas"]["ScheduleIn"];
+            /** Schedule Text */
+            schedule_text: string;
+            /** Next Run At */
+            next_run_at: string | null;
+            last_run: components["schemas"]["RunBrief"] | null;
+            /** Blocked Reason */
+            blocked_reason: string | null;
+        };
+        /** WorkflowUpdate */
+        WorkflowUpdate: {
+            /** Enabled */
+            enabled?: boolean | null;
+            schedule?: components["schemas"]["ScheduleIn"] | null;
         };
     };
     responses: never;
@@ -5891,6 +6195,225 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workflows_api_v1_automations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowOut"][];
+                };
+            };
+        };
+    };
+    update_workflow_api_v1_automations__kind__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "weekly_review" | "daily_planning" | "email_followup" | "goal_planning";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_now_api_v1_automations__kind__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "weekly_review" | "daily_planning" | "email_followup" | "goal_planning";
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RunInput"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_automations_runs_get: {
+        parameters: {
+            query?: {
+                kind?: ("weekly_review" | "daily_planning" | "email_followup" | "goal_planning") | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunBrief"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_automations_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_questions_api_v1_automations_runs__run_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_run_api_v1_automations_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -11,8 +11,8 @@ roadmap.
 | 1. Foundation | Auth, sessions, profiles, onboarding, app shell, command menu, dashboard, settings | **Done** |
 | 2. Core productivity | Tasks, reminders + worker, notifications, calendar, journal, goals & habits, live dashboard | **Done** |
 | 3. AI intelligence | Assistant with tool calling and approvals, day planning, weekly review, memory, daily briefing | **Done** |
-| 4. Google integrations | OAuth, Gmail, two-way Google Calendar sync, approval-gated sending | **Built; needs credentials, untested live** |
-| 5. Automation | Workflow engine, approvals, history | Planned |
+| 4. Google integrations | OAuth, Gmail, two-way Google Calendar sync, approval-gated sending | **Done** (verified against real Google) |
+| 5. Automation | Workflow engine, scheduled runs, approval and question gates, run history; Weekly review, Daily planning, Email follow-up, Goal planning | **In progress** (all four workflows done; the permissions page is next) |
 | 6. Polish | Accessibility, performance, RLS, export, E2E tests | Planned |
 
 Modules that aren't built yet appear in the sidebar marked **Soon** and open an honest
@@ -90,7 +90,8 @@ notifications, and pushes them to open browser tabs over Redis pub/sub and Serve
 Reminders are stored in Postgres, so nothing is lost if the worker or backend restarts: a reminder
 that came due while the worker was down fires once when it comes back (marked "delivered late" if
 more than 15 minutes overdue). Recurring reminders skip occurrences missed during downtime rather
-than firing a burst.
+than firing a burst. The same worker runs automations: it starts scheduled workflows and picks up
+queued runs within about two seconds (see [Automations](#automations)).
 
 Open http://localhost:3000, create an account and go through onboarding.
 
@@ -270,6 +271,34 @@ Google expires refresh tokens of Testing-mode apps after 7 days, after which the
   Google accepted it; colour and reminders stay AutoLife-only. New events can be created in Google
   Calendar by choosing it in the event dialog. The assistant still can't change existing events
   without your approval.
+
+## Automations
+
+**Automations** runs built-in multi-step workflows for you, by hand (**Run now**) or on a weekly
+schedule in your timezone (for example "Weekdays at 08:30").
+
+| Workflow | What it does | Needs |
+|---|---|---|
+| Weekly review | Collects the week (tasks done and overdue, calendar load, habits, goals, journal), writes insights with your AI model and saves a Markdown report. | Nothing; without an AI model, or when it's unreachable, the report has numbers only. |
+| Daily planning | Reads today's calendar and tasks and proposes focus blocks in your free time. Each block is an approval; nothing touches your calendar until you approve it, and blocks that clash with existing events are dropped. | Nothing; without an AI model it plans by priority. |
+| Email follow-up | Finds emails waiting on your reply, drafts answers, and sends each one only after you approve the exact text. Email content is treated as untrusted data in the prompt. | An AI model and Gmail. |
+| Goal planning | For one goal (start it from Automations or **Plan with AI** on a goal): may ask up to three questions first (answer or skip), then proposes milestones and tasks with deadlines up to the target date, plus a recurring weekly focus session at a time that's free in your calendar. Plan and sessions are separate approvals. Progress then follows the goal's milestones and tasks. | An AI model. Runs on demand only, one run per goal at a time. |
+
+How runs work (`backend/app/automation/`):
+
+- A run is a list of steps stored in `automation_runs` / `automation_run_steps`. The worker claims
+  queued runs (`FOR UPDATE SKIP LOCKED`), executes one step at a time and stores each step's status,
+  so progress survives restarts and the page shows it live.
+- A step can also ask you questions; the run waits (it never times out on its own) and the step
+  runs again with your answers once you reply or skip.
+- A step that proposes changes creates ordinary approvals linked to the run (`automation_run_id`).
+  The run waits; when you've decided on all of them it resumes on its own. Cancelling a run
+  withdraws its pending proposals, so nothing is carried out afterwards.
+- Temporary errors (AI rate limits or timeouts, Google 5xx) are retried once; anything else fails
+  the run with the real reason. Every finished, failed or waiting run sends a notification that
+  links to it.
+- A run whose worker died is re-queued after 20 minutes. A schedule missed while the worker was down
+  runs once when it comes back, not once per missed slot. Changing your timezone moves schedules.
 
 ## How the modules fit together
 

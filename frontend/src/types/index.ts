@@ -64,6 +64,13 @@ export type ToolExecution = Schemas["ToolExecutionOut"];
 export type Approval = Schemas["ApprovalOut"];
 export type Briefing = Schemas["BriefingOut"];
 
+export type AutomationWorkflow = Schemas["WorkflowOut"];
+export type AutomationKind = AutomationWorkflow["kind"];
+export type AutomationSchedule = Schemas["ScheduleIn"];
+export type AutomationRunBrief = Schemas["RunBrief"];
+export type AutomationRun = Schemas["RunOut"];
+export type AutomationRunStep = Schemas["RunStepOut"];
+
 export type Memory = Schemas["MemoryOut"];
 export type MemoryList = Schemas["MemoryList"];
 export type MemoryCreate = Schemas["MemoryCreate"];

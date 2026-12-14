@@ -15,6 +15,13 @@ def test_normalize_accepts_common_rules():
     assert normalize_rule("RRULE:freq=weekly;byday=mo,we") == "FREQ=WEEKLY;BYDAY=MO,WE"
     assert normalize_rule("") is None
     assert normalize_rule(None) is None
+    # UNTIL in UTC (Z suffix) is valid RFC 5545 and must be accepted, like the local form.
+    assert (
+        normalize_rule("FREQ=WEEKLY;UNTIL=20270301T235959Z") == "FREQ=WEEKLY;UNTIL=20270301T235959Z"
+    )
+    assert (
+        normalize_rule("FREQ=WEEKLY;UNTIL=20270301T235959") == "FREQ=WEEKLY;UNTIL=20270301T235959"
+    )
 
 
 @pytest.mark.parametrize(

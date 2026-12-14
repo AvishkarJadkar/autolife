@@ -33,7 +33,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: "/journal", label: "Journal", icon: NotebookPen, description: "Reflect, write and remember", available: true, keywords: ["notes"] },
   { href: "/goals", label: "Goals & Habits", icon: Target, description: "Long-term goals and daily habits", available: true, keywords: ["habits"] },
   { href: "/memory", label: "Memory", icon: Brain, description: "What your assistant knows about you", available: true, keywords: ["personal"] },
-  { href: "/automations", label: "Automations", icon: Workflow, description: "Multi-step workflows that run for you", available: false, keywords: ["workflows"] },
+  { href: "/automations", label: "Automations", icon: Workflow, description: "Multi-step workflows that run for you", available: true, keywords: ["workflows"] },
 ];
 
 export const SETTINGS_NAV: NavItem = {

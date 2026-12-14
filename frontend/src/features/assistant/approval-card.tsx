@@ -10,6 +10,11 @@ import type { Approval } from "@/types";
 import { useDecideApproval } from "./api";
 
 type Field = { label: string; value: string };
+type GoalPlanMilestone = {
+  title: string;
+  due_date: string | null;
+  tasks: { title: string; due_date: string | null; priority: string }[];
+};
 type PlanBlock = { title: string; start: string; end: string; task?: string | null; note?: string | null };
 
 const STATUS: Record<string, { label: string; icon: typeof Check; tone: string }> = {
@@ -24,6 +29,7 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
   const fields = (approval.preview.fields ?? []) as Field[];
   const plan = approval.preview.plan as { blocks: PlanBlock[] } | undefined;
   const email = approval.preview.email as { body: string } | undefined;
+  const goalPlan = approval.preview.goal_plan as GoalPlanMilestone[] | undefined;
   const pending = approval.status === "pending";
   const done = STATUS[approval.status];
   const link = (approval.result?.link as string | undefined) ?? undefined;
@@ -73,6 +79,37 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
         </div>
       )}
 
+      {goalPlan && (
+        <ol className="ml-6.5 grid gap-3">
+          {goalPlan.map((m, i) => (
+            <li key={i} className="bg-background grid gap-1.5 rounded-lg border px-3 py-2.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-medium">{m.title}</span>
+                {m.due_date && (
+                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">by {shortDate(m.due_date)}</span>
+                )}
+              </div>
+              {m.tasks.length > 0 && (
+                <ul className="grid gap-1">
+                  {m.tasks.map((t, j) => (
+                    <li key={j} className="text-muted-foreground flex items-baseline justify-between gap-3 text-xs">
+                      <span className="flex items-baseline gap-1.5">
+                        <span aria-hidden>·</span>
+                        <span className="text-foreground/90">{t.title}</span>
+                        {(t.priority === "high" || t.priority === "critical") && (
+                          <span className="text-amber-700 dark:text-amber-400">{t.priority}</span>
+                        )}
+                      </span>
+                      {t.due_date && <span className="shrink-0 tabular-nums">{shortDate(t.due_date)}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+
       {plan && (
         <ol className="ml-6.5 grid gap-px overflow-hidden rounded-lg border">
           {plan.blocks.map((b, i) => (
@@ -115,4 +152,10 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
       ) : null}
     </div>
   );
+}
+
+/** "14 Mar" for a YYYY-MM-DD date (no timezone shift: it's a calendar date). */
+function shortDate(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
 }

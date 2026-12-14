@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { PlanGoalButton } from "@/features/automations/plan-goal-button";
 import { useCreateTask, useTasks } from "@/features/tasks/api";
 import { diffDays, relativeDay, todayIn } from "@/lib/dates";
 import { errorMessage } from "@/lib/errors";
@@ -209,6 +210,7 @@ export function GoalDetail({ goal, onClose }: { goal: Goal; onClose: () => void 
         </div>
       </SheetHeader>
       <div className="grid flex-1 content-start gap-6 overflow-y-auto p-4">
+        {goal.status === "active" && <PlanGoalButton goalId={goal.id} />}
         <div className="grid gap-3">
           <Textarea rows={2} value={description} placeholder="Why it matters" aria-label="Description" onChange={(e) => setDescription(e.target.value)} />
           <Field id="goal-detail-target" label="Target date">
