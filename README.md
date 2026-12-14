@@ -1,118 +1,431 @@
 # Autolife — AI Life OS
 
-A personal AI chief of staff: tasks, reminders, calendar, email, journal, goals and memory in one
-place, driven by natural language. See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and
-roadmap.
+**A personal AI chief of staff.** Tasks, reminders, calendar, email, journal, goals, habits and
+personal memory in one place, with an assistant that understands plain language and works on your
+real data, but never takes a consequential action without your approval.
 
-## Status
+> "Plan my day around my meetings." · "Remind me every Monday at 9 to review my goals." ·
+> "Which emails need a reply? Draft one to Rahul." · "Turn my half-marathon goal into a plan."
 
-| Stage | Scope | State |
-|---|---|---|
-| 1. Foundation | Auth, sessions, profiles, onboarding, app shell, command menu, dashboard, settings | **Done** |
-| 2. Core productivity | Tasks, reminders + worker, notifications, calendar, journal, goals & habits, live dashboard | **Done** |
-| 3. AI intelligence | Assistant with tool calling and approvals, day planning, weekly review, memory, daily briefing | **Done** |
-| 4. Google integrations | OAuth, Gmail, two-way Google Calendar sync, approval-gated sending | **Done** (verified against real Google) |
-| 5. Automation | Workflow engine, scheduled runs, approval and question gates, run history; Weekly review, Daily planning, Email follow-up, Goal planning | **In progress** (all four workflows done; the permissions page is next) |
-| 6. Polish | Accessibility, performance, RLS, export, E2E tests | Planned |
+---
 
-Modules that aren't built yet appear in the sidebar marked **Soon** and open an honest
-"not available yet" page. Nothing in the UI pretends to work.
+## Contents
 
-## Stack
+- [Highlights](#highlights)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [AI models](#ai-models)
+- [Google integration (Gmail and Calendar)](#google-integration-gmail-and-calendar)
+- [Automations](#automations)
+- [Security and privacy](#security-and-privacy)
+- [Development](#development)
+- [API](#api)
+- [Deployment](#deployment)
+- [Project status and roadmap](#project-status-and-roadmap)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
 
-- **Frontend** — Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4,
-  shadcn/ui (Radix), Lucide, TanStack Query, next-themes.
-- **Backend** — Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 (async) + asyncpg, Alembic.
-- **Data** — PostgreSQL 16 with pgvector, Redis 7 (both via Docker Compose).
+---
 
-## Repository layout
+## Highlights
+
+- **One connected workspace.** Tasks, events, reminders, goals and email know about each other:
+  a task can belong to a goal, an event carries its reminder, an email becomes a task.
+- **An assistant that does real work.** It calls the same backend services as the UI through 26
+  typed tools (create tasks, find free time, plan your day, draft replies, …), and only reports an
+  action as done when the operation actually succeeded.
+- **You stay in control.** Every tool has a risk level. Reading is free, reversible changes follow
+  your preferences, and consequential actions (sending email, deleting tasks, changing or deleting
+  calendar events) wait for your approval on a card that shows exactly what will happen.
+- **Automations that run without you.** Weekly review, daily planning, email follow-up and goal
+  planning run in the background worker, pause for your approval or answers, and resume on their
+  own.
+- **Bring your own model.** Use the server's model, or let each user connect their own: Ollama,
+  OpenAI, Claude, Gemini or any OpenAI-compatible service. Nothing assumes paid model access, and
+  everything except the AI features works with no model at all.
+- **Private by design.** Tokens and API keys are encrypted at rest and never reach the browser;
+  email is treated as untrusted data; every personal record is scoped to its owner.
+
+## Features
+
+| Module | What you can do |
+|---|---|
+| **Home** | A daily command centre: greeting, AI briefing, today's schedule, priority tasks, upcoming reminders, goal progress and quick actions. |
+| **AI Assistant** | Streaming chat with each tool call shown as it runs, approval cards, suggested prompts, searchable conversation history and clear errors. |
+| **Tasks** | Priorities (low → critical), due dates, categories, tags, subtasks, recurring tasks and goal links. Views: Today, Upcoming, All, Completed, Overdue. Search and filters. |
+| **Reminders** | One-time and recurring reminders delivered by the server, even with the tab closed. Snooze, completion tracking and timezone-aware recurrence. |
+| **Calendar** | Day, week and month views; recurring events with per-occurrence changes; conflict detection; free-time search; two-way Google Calendar sync. |
+| **Email** | Gmail inbox, search and threads (HTML shown in a sandboxed frame), "needs reply" detection, AI thread summaries, attachments, email → task, follow-up reminders, replies and AI drafts. |
+| **Journal** | Daily Markdown entries, tags, optional mood, full-text search and AI reflections through the assistant. |
+| **Goals & Habits** | Goals with milestones and linked tasks, progress computed from both; daily and weekly habits with streaks and history; **Plan with AI** for any goal. |
+| **Memory** | What the assistant knows about you (people, preferences, projects, dates): searchable, editable and deletable. |
+| **Automations** | Built-in multi-step workflows with schedules, live step-by-step progress, approvals, questions and a run history. |
+| **Settings** | Profile, timezone and working hours, appearance (light and dark), notifications, AI model, connected apps, sessions and security log, conversation retention, account deletion. |
+
+Also included: a global command menu (**Ctrl/⌘ + K**), in-app and browser notifications pushed
+live over Server-Sent Events, a collapsible sidebar and guided onboarding (connecting Google is
+optional).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B[Browser] -->|same-origin /api/*| N[Next.js frontend]
+    N -->|proxy| A[FastAPI backend]
+    A --> P[(PostgreSQL)]
+    A --> R[(Redis)]
+    W[Background worker] --> P
+    W --> R
+    R -->|pub/sub → SSE| A
+    A --> L[LLM provider<br/>server's or user's own]
+    W --> L
+    A --> G[Google APIs<br/>Gmail · Calendar]
+    W --> G
+```
+
+- **The browser only talks to Next.js.** Next.js proxies `/api/*` to FastAPI, so cookies are
+  first-party and no token or secret ever reaches client JavaScript.
+- **FastAPI is layered.** Thin routers (`api/v1`) call services (business logic), which use
+  repositories that always filter by `user_id`. Pydantic validates every request and response.
+- **The worker** is one asyncio process. It delivers due reminders, syncs Google Calendar, runs
+  automations and purges expired conversations. It claims work with `FOR UPDATE SKIP LOCKED`, so
+  several workers can run side by side, and all state lives in Postgres, so a restart loses
+  nothing.
+- **Redis** handles rate limiting, OAuth state, short-lived caches and real-time notification
+  fan-out (pub/sub to Server-Sent Events).
+- **The AI layer** (`backend/app/ai`) is provider-independent: one streaming interface over the
+  Anthropic and OpenAI-compatible APIs, a tool catalog, an executor that enforces the risk policy,
+  and a bounded tool-calling loop.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4, shadcn/ui (Radix), Lucide icons, TanStack Query, next-themes |
+| Backend | Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2 (async, asyncpg), Alembic |
+| Data | PostgreSQL 16 (pgvector image; search uses Postgres full-text search today), Redis 7 |
+| AI | Anthropic SDK and an OpenAI-compatible client (OpenAI, Gemini, Ollama, OpenRouter, Groq, LM Studio, vLLM, …) |
+| Integrations | Google OAuth 2.0 with PKCE, Gmail API, Google Calendar API |
+| Tooling | uv, Ruff, pytest, ESLint, openapi-typescript, Docker Compose |
+
+### Repository layout
 
 ```
-backend/            FastAPI app (app/), Alembic migrations, pytest suite
-  app/core/         config, logging, errors, security, CSRF + request middleware, rate limiting
-  app/db/           engine/session, declarative base + mixins
-  app/models/       SQLAlchemy models
-  app/schemas/      Pydantic request/response models
-  app/repositories/ data access (always scoped by user_id)
-  app/services/     business logic
-  app/api/v1/       thin HTTP routers
-frontend/           Next.js app
-  src/app/          routes: (auth) login/signup, onboarding, (app) shell + pages
-  src/components/   ui/ (shadcn), shell/, settings/, common/
-  src/lib/          API client, time helpers, query client
-  src/types/        api.gen.ts generated from the backend's OpenAPI schema
-docs/               PLAN.md, API.md
-docker-compose.yml  Postgres (pgvector) + Redis
+backend/
+  app/
+    ai/             provider adapters, tool catalog, executor, orchestrator, prompts
+    api/v1/         HTTP routers (thin)
+    automation/     workflow engine, built-in workflows, schedules
+    core/           config, security, CSRF, rate limiting, recurrence, logging
+    db/             engine, sessions, base model and mixins
+    integrations/   Google OAuth, Gmail and Calendar clients
+    models/         SQLAlchemy models
+    repositories/   data access, always scoped by user
+    schemas/        Pydantic request and response models
+    services/       business logic
+    worker/         background worker (python -m app.worker)
+  alembic/          database migrations
+  scripts/          init-db.sql (extensions + test database)
+  tests/            pytest suite, with fakes for the LLM and Google
+frontend/
+  src/app/          routes: (auth), onboarding, (app) pages
+  src/features/     one folder per module (UI + data hooks)
+  src/components/   ui (shadcn), shell (sidebar, command menu), common
+  src/lib/          API client, dates, helpers
+  src/types/        api.gen.ts, generated from the backend's OpenAPI schema
+docs/
+  API.md            endpoint reference
+  PLAN.md           architecture decisions and build stages
+docker-compose.yml  PostgreSQL + Redis for local development
 ```
 
-## Local development
+## Getting started
 
-Prerequisites: Docker Desktop, Node 20+, Python 3.12+, [uv](https://docs.astral.sh/uv/).
+### Prerequisites
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (PostgreSQL and Redis)
+- [Node.js](https://nodejs.org/) 20 or newer
+- [Python](https://www.python.org/) 3.12 or newer and [uv](https://docs.astral.sh/uv/)
+
+### 1. Configure
 
 ```bash
-# 1. Configuration
+git clone https://github.com/AvishkarJadkar/autolife.git
+cd autolife
 cp .env.example .env
-# then set SECRET_KEY to a random value:
+```
+
+Set `SECRET_KEY` in `.env` to a random value (placeholder values are rejected at startup):
+
+```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
 
-# 2. Database + Redis
+If you'll connect Google or let users save their own AI API keys, also set
+`TOKEN_ENCRYPTION_KEY` (the command to generate one is in `.env.example`).
+
+### 2. Start PostgreSQL and Redis
+
+```bash
 docker compose up -d --wait
+```
 
-# 3. Backend (http://localhost:8000, docs at /api/docs)
+The first start runs `backend/scripts/init-db.sql`, which enables the `vector` and `citext`
+extensions and creates the `autolife_test` database for the test suite. Both services listen on
+`127.0.0.1` only.
+
+### 3. Run the backend
+
+```bash
 cd backend
 uv sync
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --port 8000
+```
 
-# 4. Worker, in another terminal (delivers reminders and notifications, purges old conversations)
+Interactive API docs: <http://localhost:8000/api/docs>.
+
+### 4. Run the worker (second terminal)
+
+```bash
 cd backend
 uv run python -m app.worker
+```
 
-# 5. Frontend (http://localhost:3000), in another terminal
+Without the worker, reminders aren't delivered, automations don't run and Google Calendar doesn't
+sync in the background.
+
+### 5. Run the frontend (third terminal)
+
+```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-**For everyday use, run the production build, not `npm run dev`.** The dev server compiles each
-page on first visit and adds debugging overhead: page switches measured 130–600 ms (seconds right
-after a restart or an edit) against 20–110 ms for the production build.
+Open <http://localhost:3000>, create an account and follow onboarding.
+
+> **Tip: use the production build for everyday use.** The dev server compiles each page on first
+> visit; page switches measured 130–600 ms in dev against 20–110 ms with:
+>
+> ```bash
+> cd frontend
+> npm run build   # again after pulling changes
+> npm run start
+> ```
+
+## Configuration
+
+All configuration lives in the repository-root `.env` (template: [`.env.example`](.env.example)).
+The backend and worker read it through pydantic-settings; `next.config.ts` loads it for the
+frontend.
+
+### Core
+
+| Variable | Purpose |
+|---|---|
+| `APP_ENV` | `development`, `test` or `production`. Production disables `/api/docs` and forces secure cookies. |
+| `APP_BASE_URL` | Public URL of the web app. |
+| `BACKEND_URL` | Where Next.js proxies `/api/*` (the API's internal address). |
+| `LOG_LEVEL` | Python log level. |
+| `SECRET_KEY` | **Required.** Keys the HMAC of stored session tokens. Rotating it signs everyone out. |
+| `COOKIE_SECURE` | HTTPS-only cookies. Always on in production, whatever this says. |
+| `TRUSTED_PROXIES` | IPs/CIDRs allowed to set `X-Forwarded-For` (default `127.0.0.1,::1`, the Next.js server). Add your load balancer in production. |
+| `SESSION_TTL_DAYS` | Sliding session lifetime. |
+| `DATABASE_URL` / `TEST_DATABASE_URL` | `postgresql+asyncpg://…` connection strings. |
+| `REDIS_URL` / `TEST_REDIS_URL` | Redis connection strings. |
+| `RATE_LIMIT_AUTH_PER_MINUTE` | Sign-up and sign-in attempts per minute. |
+| `WORKER_POLL_SECONDS` | How often the worker checks for due reminders (default 15). |
+
+### AI (server model, optional)
+
+| Variable | Purpose |
+|---|---|
+| `AI_PROVIDER` | `none` (default), `anthropic`, or `openai` (any OpenAI-compatible server, including Ollama). |
+| `AI_MODEL` | Model ID. Defaults to `claude-opus-5-5` for `anthropic`; required for `openai`. |
+| `AI_EFFORT` | Claude effort level (`low` … `max`, default `medium`). |
+| `AI_MAX_OUTPUT_TOKENS` / `AI_MAX_TOOL_ROUNDS` | Output cap per model round (16000) and model rounds per message (8). |
+| `AI_REQUEST_TIMEOUT_SECONDS` | Per-request timeout (120). Raise it for slow local models. |
+| `ANTHROPIC_API_KEY` | Optional; without it the Anthropic SDK uses its normal credential chain (e.g. `ant auth login`). |
+| `OPENAI_API_KEY` / `OPENAI_BASE_URL` | Key (not needed for Ollama) and base URL (`http://localhost:11434/v1` for Ollama). |
+| `OPENAI_REASONING_EFFORT` | Optional `reasoning_effort`. Set `none` for local reasoning models so they answer without minutes of hidden "thinking". |
+| `AI_USER_URLS_ALLOW_PRIVATE` | Whether a user's own model URL may be a private/localhost address. Default: yes in development, no in production. |
+
+### Google (optional)
+
+| Variable | Purpose |
+|---|---|
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | OAuth client. Without them, Google features show "requires setup". |
+| `GOOGLE_REDIRECT_URI` | Defaults to `{APP_BASE_URL}/api/v1/integrations/google/callback`. |
+| `TOKEN_ENCRYPTION_KEY` | Fernet key(s) encrypting Google tokens and users' AI API keys. Comma-separate to rotate (newest first). |
+| `GOOGLE_CALENDAR_SYNC_MINUTES` | Background Calendar pull interval in the worker (default 1). |
+
+## AI models
+
+The AI features (assistant, daily briefing, email summaries, automations) use the first model
+that applies:
+
+1. **The user's own model.** In **Settings → AI model**, a user picks Ollama, OpenAI, Claude,
+   Gemini or any OpenAI-compatible API (OpenRouter, Groq, LM Studio, vLLM, …), enters the model
+   name and, if needed, an API key or server URL, presses **Test connection** and saves. Keys are
+   encrypted and never sent back to the browser (only a hint like `…abcd`). A user's own model
+   never falls back to the server's credentials.
+2. **The server's model**, configured in `.env` and shared by every user without their own.
+
+**Server setups**
+
+- **Claude:** `AI_PROVIDER=anthropic`, plus `ANTHROPIC_API_KEY` or a signed-in Anthropic CLI
+  (`ant auth login`). Uses adaptive thinking, prompt caching and streamed tool calls.
+- **Ollama (free, local):** `AI_PROVIDER=openai`, `OPENAI_BASE_URL=http://localhost:11434/v1`,
+  `AI_MODEL=<a model with tool support>`. Start Ollama with a large enough context window:
+  `OLLAMA_CONTEXT_LENGTH=32768 ollama serve` (the 4096 default silently truncates the prompt).
+
+**Ollama with a deployed server.** Model calls come from the backend, so `localhost` means the
+server, not the user's computer. A user running Ollama at home exposes it through a tunnel (for
+example Cloudflare Tunnel or ngrok) and enters its `https://…/v1` address. In production,
+private, loopback and link-local addresses and plain `http` are refused.
+
+**How the assistant works** (`backend/app/ai/`)
+
+- `tools/catalog.py`: 26 tools, each with a Pydantic argument model, a risk level (read,
+  reversible or consequential) and an approval preview. Tools call the same services as the REST
+  API as the signed-in user, so they can never reach another user's data.
+- `executor.py`: validates arguments, applies the risk policy, creates approvals, runs each tool
+  in a savepoint and records every call in `tool_executions`.
+- `orchestrator.py`: the bounded tool loop, streamed to the browser as Server-Sent Events.
+  Per-message context (time, timezone, relevant memories) travels with the user's message, so the
+  system prompt and tool list stay identical and cacheable.
+- Conversations are deleted after the retention period chosen in Settings (default 90 days).
+  Memories stay until you delete them.
+
+**Tested live:** the OpenAI-compatible adapter with Ollama (`qwen3.5:4b`). The Claude, OpenAI and
+Gemini paths are covered by unit tests but have not been run against those services. The agent
+loop, policies and approvals are tested against a scripted fake model (`tests/fake_llm.py`).
+
+## Google integration (Gmail and Calendar)
+
+Verified end to end against real Google APIs.
+
+### Setup
+
+1. Create a project in the [Google Cloud Console](https://console.cloud.google.com/).
+2. **APIs & Services → Library:** enable the **Gmail API** and the **Google Calendar API**.
+3. **OAuth consent screen:** user type **External**; add the scopes `openid`,
+   `.../auth/userinfo.email`, `.../auth/gmail.readonly`, `.../auth/gmail.send` and
+   `.../auth/calendar.events`. While the app is in **Testing**, add your account under
+   **Test users**.
+4. **Credentials → Create credentials → OAuth client ID:** type **Web application**, redirect URI
+   `http://localhost:3000/api/v1/integrations/google/callback` (or your `APP_BASE_URL` +
+   `/api/v1/integrations/google/callback`).
+5. Put the client ID and secret in `.env`, set `TOKEN_ENCRYPTION_KEY`, and restart the backend and
+   the worker.
+6. In the app: **Settings → Connections → Connect with Google**, choosing Gmail and/or Calendar.
+
+Gmail's read scope is a Google *restricted* scope: a public app needs Google's verification. For
+personal use, keep the app in Testing mode; Google then expires refresh tokens after 7 days and
+the app asks you to reconnect.
+
+### How it works
+
+- **OAuth:** authorization-code flow with PKCE and offline access. The `state` is single-use,
+  bound to the user and kept in Redis for 10 minutes. Tokens are encrypted in `oauth_credentials`,
+  refreshed on the server and never sent to the browser or the model. Disconnecting revokes the
+  token at Google.
+- **Gmail** stays the source of truth: no mail is copied into the database. HTML email is shown in
+  a sandboxed frame without scripts, and remote images stay blocked until you allow them. AI thread
+  summaries are cached for 7 days. **Emails drafted by the assistant are sent only after you
+  approve** the exact recipients, subject and body; replies you write yourself on the Email page
+  are sent when you press Send (rate limited and recorded in the activity log).
+- **Google Calendar** syncs the primary calendar with incremental sync tokens: every minute in the
+  worker, right after connecting and on **Sync now**. Edits to Google events are written to Google
+  first and applied locally only if Google accepted them. The assistant can't change existing
+  events without your approval.
+
+## Automations
+
+**Automations** runs built-in multi-step workflows by hand (**Run now**) or on a weekly schedule
+in your timezone. Each run shows its steps live in a resizable side panel and is kept in a
+history.
+
+| Workflow | What it does | Needs |
+|---|---|---|
+| **Weekly review** | Collects the week (tasks done and overdue, calendar load, habits, goals, journal), writes insights and saves a Markdown report. | Nothing. Without a reachable AI model the report has the numbers only. |
+| **Daily planning** | Proposes focus blocks for your most important tasks in today's free time. Blocks that would overlap an event are dropped. | Nothing. Without an AI model it plans by priority. |
+| **Email follow-up** | Finds emails waiting on your reply and drafts answers; each is sent only after you approve the exact text. | An AI model and Gmail. |
+| **Goal planning** | For one goal: asks up to three questions if needed (answer or skip), then proposes milestones, tasks with deadlines up to the target date and a recurring weekly focus session at a time that's free in your calendar. | An AI model. On demand only; one run per goal at a time. |
+
+How runs work (`backend/app/automation/`):
+
+- The worker claims queued runs and executes one step at a time, storing each step's status, so
+  progress survives restarts.
+- **Approval gates:** a step that proposes changes creates ordinary approvals linked to the run.
+  The run waits and resumes on its own once you've decided on all of them. Cancelling a run
+  withdraws its pending proposals.
+- **Question gates:** a step can ask you questions; it runs again with your answers once you reply
+  or skip.
+- Temporary errors (AI rate limits or timeouts, Google 5xx) are retried once; anything else fails
+  the run with the real reason. Finished, failed and waiting runs send a notification.
+- A run whose worker stopped is re-queued after 20 minutes. A schedule missed while the worker was
+  down runs once when it's back, not once per missed slot.
+
+## Security and privacy
+
+- **Sessions:** an opaque random token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` in
+  production). Only an HMAC of it is stored, so a database leak exposes no usable sessions.
+  Sessions can be listed and revoked; changing the password revokes all others.
+- **CSRF:** double-submit token; every non-GET `/api` request must send `X-CSRF-Token` matching
+  the `autolife_csrf` cookie.
+- **Passwords:** Argon2id, rehashed on sign-in when parameters change; timing-equalised for
+  unknown emails.
+- **Authorisation:** every personal table carries `user_id` with `ON DELETE CASCADE`; repositories
+  always filter by it. AI tool calls go through the same services and checks as the UI.
+- **Approvals:** consequential actions never run without your explicit approval, and approved
+  payloads are validated again before they run.
+- **Secrets:** Google tokens and users' AI keys are encrypted with Fernet (key rotation supported)
+  and never returned to the browser.
+- **Untrusted content:** email and other external text reaches the model as data, never as
+  instructions; email HTML is sandboxed and links open with `noopener`.
+- **Rate limiting:** Redis limits on sign-up, sign-in (per IP and per email) and sensitive
+  endpoints. The client IP comes from `X-Forwarded-For` only when the request arrives from a
+  trusted proxy.
+- **Outbound requests to user-supplied URLs** (own AI model): in production, private and reserved
+  addresses are refused when saved and again at connect time, which defeats DNS rebinding.
+- **Request limits and headers:** bodies over 2 MiB are refused; a CSP, `X-Frame-Options: DENY`,
+  `nosniff`, a strict referrer policy and (in production) HSTS are sent.
+- **Audit log:** sign-ins, failed sign-ins, password changes, session revocations and changes
+  made by you or the assistant are recorded in `activity_logs`.
+- **Account deletion** removes all of a user's data, revokes Google access and clears cached
+  email.
+
+## Development
+
+### Tests and checks
 
 ```bash
+# Backend (needs the Docker services running)
+cd backend
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+
+# Frontend
 cd frontend
-npm run build      # again after pulling changes
-npm run start      # http://localhost:3000 (add -- -p 3001 for another port)
+npm run typecheck && npm run lint && npm run build
 ```
 
-The worker is a small asyncio loop that polls every `WORKER_POLL_SECONDS` for due reminders,
-claims them with `FOR UPDATE SKIP LOCKED` (so several workers can run safely), creates in-app
-notifications, and pushes them to open browser tabs over Redis pub/sub and Server-Sent Events.
-Reminders are stored in Postgres, so nothing is lost if the worker or backend restarts: a reminder
-that came due while the worker was down fires once when it comes back (marked "delivered late" if
-more than 15 minutes overdue). Recurring reminders skip occurrences missed during downtime rather
-than firing a burst. The same worker runs automations: it starts scheduled workflows and picks up
-queued runs within about two seconds (see [Automations](#automations)).
-
-Open http://localhost:3000, create an account and go through onboarding.
-
-The first `docker compose up` runs `backend/scripts/init-db.sql`, which enables the `vector` and
-`citext` extensions and creates the `autolife_test` database used by the test suite.
+The backend suite runs against real PostgreSQL and Redis. It uses an in-process fake of Google's
+APIs (`tests/fake_google.py`) and a scripted LLM (`tests/fake_llm.py`), so it needs no
+credentials.
 
 ### Database migrations
 
 ```bash
 cd backend
-uv run alembic revision --autogenerate -m "describe change"   # after editing models
+uv run alembic revision --autogenerate -m "describe the change"   # after editing models
 uv run alembic upgrade head
-uv run alembic check                                          # fails if models and migrations drift
-```
-
-### Tests and checks
-
-```bash
-cd backend && uv run pytest            # needs docker compose services running
-cd backend && uv run ruff check . && uv run ruff format --check .
-cd frontend && npm run typecheck && npm run lint && npm run build
+uv run alembic check                                              # fails if models and migrations drift
 ```
 
 ### Regenerating frontend API types
@@ -120,242 +433,70 @@ cd frontend && npm run typecheck && npm run lint && npm run build
 With the backend running:
 
 ```bash
-cd frontend && npm run gen:api
+cd frontend
+npm run gen:api
 ```
 
-## Environment variables
+### Conventions
 
-All configuration lives in the repo-root `.env` (template: [`.env.example`](.env.example)).
-The backend reads it via pydantic-settings; `next.config.ts` loads it for the frontend.
-
-| Variable | Used by | Purpose |
-|---|---|---|
-| `APP_ENV` | backend | `development`, `test` or `production`. Production disables `/api/docs`. |
-| `APP_BASE_URL` | backend | Public URL of the web app. |
-| `BACKEND_URL` | frontend | Where Next.js proxies `/api/*`. |
-| `LOG_LEVEL` | backend | Python log level. |
-| `SECRET_KEY` | backend | Keys the HMAC of stored session tokens. **Required**; placeholder values are rejected. Rotating it signs everyone out. |
-| `COOKIE_SECURE` | backend | HTTPS-only cookies. Always on when `APP_ENV=production`, whatever this says. |
-| `TRUSTED_PROXIES` | backend | IPs/CIDRs allowed to set `X-Forwarded-For` (default `127.0.0.1,::1`, the Next.js server). Add your load balancer in production so rate limits and the audit log see real client IPs. |
-| `SESSION_TTL_DAYS` | backend | Sliding session lifetime. |
-| `DATABASE_URL` / `TEST_DATABASE_URL` | backend | `postgresql+asyncpg://…` connection strings. |
-| `REDIS_URL` / `TEST_REDIS_URL` | backend, worker | Redis for rate limiting and real-time notification fan-out. |
-| `RATE_LIMIT_AUTH_PER_MINUTE` | backend | Login/signup attempts per minute (login per IP allows 3×). |
-| `WORKER_POLL_SECONDS` | worker | How often the worker checks for due reminders (default 15). |
-| `AI_PROVIDER` | backend | `none` (default), `anthropic` or `openai` (any OpenAI-compatible server, including Ollama). |
-| `AI_MODEL` | backend | Model id. Defaults to `claude-opus-5-5` for `anthropic`; required for `openai`. |
-| `AI_EFFORT` | backend | Claude effort level (`low` … `max`, default `medium`). |
-| `AI_MAX_OUTPUT_TOKENS` / `AI_MAX_TOOL_ROUNDS` | backend | Per-round output cap (16000) and model rounds per message (8). |
-| `AI_REQUEST_TIMEOUT_SECONDS` | backend | Per-request timeout (120). Raise it for slow local models. |
-| `ANTHROPIC_API_KEY` | backend | Optional: without it the Anthropic SDK uses its normal credential chain (e.g. `ant auth login`). |
-| `OPENAI_API_KEY` / `OPENAI_BASE_URL` | backend | Key (not needed for Ollama) and base URL (`http://localhost:11434/v1` for Ollama). |
-| `OPENAI_REASONING_EFFORT` | backend | Optional `reasoning_effort` for OpenAI-compatible models. Set `none` for local reasoning models (e.g. Qwen 3.5) so they answer without minutes of hidden "thinking". |
-| `AI_USER_URLS_ALLOW_PRIVATE` | backend | May a user's own model URL be a private/localhost address? Default: yes in development, no in production. |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | backend | Google OAuth client. Optional; without it Google features show "requires setup". |
-| `GOOGLE_REDIRECT_URI` | backend | Defaults to `{APP_BASE_URL}/api/v1/integrations/google/callback`. |
-| `TOKEN_ENCRYPTION_KEY` | backend | Fernet key(s) encrypting stored Google tokens and users' AI API keys; comma-separate to rotate (newest first). |
-| `GOOGLE_CALENDAR_SYNC_MINUTES` | worker | Background Google Calendar pull interval (default 1). |
-
-## AI assistant
-
-The assistant is optional: everything else works without a model. There are two ways to give
-AutoLife a model, and every AI feature (assistant, daily briefing, email summaries) uses the first
-one that applies:
-
-1. **The user's own model** (Settings → AI model, "bring your own model"). Each user picks
-   Ollama, OpenAI, Claude, Gemini or any OpenAI-compatible API (OpenRouter, Groq, LM Studio,
-   vLLM…), enters the model name and, where needed, an API key or server URL, presses **Test
-   connection** and saves. Keys are Fernet-encrypted with `TOKEN_ENCRYPTION_KEY` (so it must be set
-   for key-based providers) and never sent back to the browser, only a hint like `…abcd`. A user's
-   own model never falls back to the server's credentials. Gemini goes through Google's
-   OpenAI-compatible endpoint.
-2. **The server's model** from `.env` (below), shared by every user who hasn't set their own.
-
-**Ollama and a deployed server.** AutoLife's backend makes the model calls, so `localhost` means
-the *server*, not the user's computer. Locally that is the same machine and
-`http://localhost:11434/v1` just works. On a deployed server, a user must expose their Ollama with
-a tunnel (Cloudflare Tunnel, ngrok…) and enter its `https://…/v1` address. In production, URLs
-that resolve to private, loopback or link-local addresses are refused (checked on save and again
-on each use) so users can't make the server call internal services; plain `http` is refused too.
-Override with `AI_USER_URLS_ALLOW_PRIVATE` only for a single-user or trusted-network install.
-
-Tested live: the connection test and saving with Ollama (`qwen3.5:4b`). OpenAI, Claude and Gemini
-with user keys go through the same adapters but **have not been run against those services** (no
-keys were available).
-
-Server model settings:
-
-- **Claude** (recommended): `AI_PROVIDER=anthropic` and either `ANTHROPIC_API_KEY` or a signed-in
-  Anthropic CLI (`ant auth login`). Uses adaptive thinking, prompt caching, server-side refusal
-  fallbacks and streamed tool calls.
-- **Local model with Ollama** (free): `AI_PROVIDER=openai`, `OPENAI_BASE_URL=http://localhost:11434/v1`,
-  `AI_MODEL=<a model with tool support>`. Start Ollama with a context window large enough for the
-  ~4.5k-token system prompt and tool list, e.g. `OLLAMA_CONTEXT_LENGTH=32768 ollama serve`.
-  Ollama's 4096-token default silently truncates the prompt.
-
-**What has been tested live:** the OpenAI-compatible adapter against Ollama with `qwen3.5:4b` (an
-electricity-bill reminder created through an approval card, and day planning). The Anthropic
-adapter is covered by unit tests of its message conversion but **has not been run against the live
-Claude API** (no credentials were available during development). The agent loop, risk policy,
-approvals and failure reporting are tested against a scripted fake provider (`tests/fake_llm.py`).
-
-How it works (`backend/app/ai/`):
-
-- `provider.py` + `anthropic_provider.py` / `openai_compat.py`: one streaming interface over both
-  APIs. Conversation history is append-only (Claude's raw assistant content is replayed verbatim),
-  and per-message context (time, timezone, relevant memories) travels with the user message, so the
-  system prompt and tool list stay byte-identical and cacheable.
-- `tools/catalog.py`: 26 tools, each with a Pydantic argument model, a risk level and a preview.
-  Tools call the same services as the REST API under the signed-in user, so they cannot reach
-  another user's data.
-- `executor.py`: validates arguments, applies the risk policy, creates approvals, runs the tool in a
-  savepoint and records a `tool_executions` row for every call. Failures go back to the model as
-  errors, and the system prompt forbids claiming an action that did not succeed.
-- `orchestrator.py`: the bounded tool loop, streamed to the browser as server-sent events.
-- Approved actions run from `/approvals/{id}/approve`, which re-validates the stored payload first.
-- Conversations are deleted after the retention period chosen in Settings (default 90 days) by the
-  worker's hourly housekeeping. Memories stay until you delete them.
-
-## Google integrations (Gmail and Google Calendar)
-
-> **Status: built and tested against an in-process fake of Google's APIs
-> (`backend/tests/fake_google.py`), not yet against real Google.** No Google credentials were
-> available during development. Expect to verify the flow once with your own OAuth client.
-
-### Setup (Google Cloud Console)
-
-1. Create a project at <https://console.cloud.google.com/>.
-2. **APIs & Services → Library**: enable the **Gmail API** and the **Google Calendar API**.
-3. **OAuth consent screen** (Google Auth Platform → Branding / Audience / Data access):
-   user type **External**, app name and support email; add the scopes `openid`, `.../auth/userinfo.email`,
-   `.../auth/gmail.readonly`, `.../auth/gmail.send` and `.../auth/calendar.events`. While the app is in
-   **Testing**, add your Google account under **Test users** (only test users can sign in).
-4. **Credentials → Create credentials → OAuth client ID**: type **Web application**, authorised
-   redirect URI `http://localhost:3000/api/v1/integrations/google/callback` (or your
-   `APP_BASE_URL` + `/api/v1/integrations/google/callback`).
-5. Put the client ID and secret in `.env` as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, generate
-   `TOKEN_ENCRYPTION_KEY` (command in `.env.example`), and restart the API and the worker.
-6. In the app: **Settings → Connections**, choose Gmail and/or Calendar, **Connect with Google**.
-
-Gmail's read scope is a Google *restricted* scope: a public (non-testing) app needs Google's
-verification and a security assessment. For personal use, keep the app in Testing mode; note that
-Google expires refresh tokens of Testing-mode apps after 7 days, after which the app shows
-"Reconnect".
-
-### How it works
-
-- **OAuth** (`app/integrations/google/oauth.py`, `app/services/integrations.py`): authorization code
-  flow with PKCE and offline access. The `state` is single-use, stored in Redis for 10 minutes and
-  bound to the user who started it. Access and refresh tokens are encrypted with Fernet in
-  `oauth_credentials` and refreshed on the server; they are never sent to the browser or to the
-  model. Each feature asks only for its own scopes, and features the user unticks on Google's screen
-  are reported as not granted. A revoked or expired grant marks the account "Reconnect". Disconnect
-  revokes the token at Google and deletes it.
-- **Gmail** (`app/services/email.py`): Gmail stays the source of truth (no mail is copied into the
-  database). The inbox, "needs reply" (latest message from someone else, not automated or a mailing
-  list), search, thread view that renders the email's HTML in a sandboxed frame
-  (no scripts, remote images blocked until you allow them; the assistant only ever sees plain text),
-  attachments (download, with inline images shown in the message), AI thread summaries (cached in Redis for 7 days), email → task and follow-up reminders.
-  **Sending always goes through an approval** that shows the sender, recipients, subject and the full
-  body. That holds for the Email page and for the assistant (`send_email` is a consequential tool).
-  Email content reaches the model marked as untrusted data.
-- **Google Calendar** (`app/services/google_calendar.py`): the primary calendar is pulled into
-  `calendar_events` (`source = google`) with incremental sync tokens, every
-  `GOOGLE_CALENDAR_SYNC_MINUTES` (default 1) in the worker, right after connecting, and on **Sync now**.
-  While Calendar or Home is open, the app also checks on focus and every minute and refreshes when
-  something changed, so changes made in Google appear within about a minute. (Instant push needs
-  Google webhooks, which require a public HTTPS URL, so it isn't possible on localhost.) An expired
-  token triggers a full resync that also removes events deleted at Google (30 days back onward).
-  Recurring events keep their RRULE; moved and cancelled occurrences are handled. Editing or
-  deleting a Google event in AutoLife writes to Google **first** and changes the local copy only if
-  Google accepted it; colour and reminders stay AutoLife-only. New events can be created in Google
-  Calendar by choosing it in the event dialog. The assistant still can't change existing events
-  without your approval.
-
-## Automations
-
-**Automations** runs built-in multi-step workflows for you, by hand (**Run now**) or on a weekly
-schedule in your timezone (for example "Weekdays at 08:30").
-
-| Workflow | What it does | Needs |
-|---|---|---|
-| Weekly review | Collects the week (tasks done and overdue, calendar load, habits, goals, journal), writes insights with your AI model and saves a Markdown report. | Nothing; without an AI model, or when it's unreachable, the report has numbers only. |
-| Daily planning | Reads today's calendar and tasks and proposes focus blocks in your free time. Each block is an approval; nothing touches your calendar until you approve it, and blocks that clash with existing events are dropped. | Nothing; without an AI model it plans by priority. |
-| Email follow-up | Finds emails waiting on your reply, drafts answers, and sends each one only after you approve the exact text. Email content is treated as untrusted data in the prompt. | An AI model and Gmail. |
-| Goal planning | For one goal (start it from Automations or **Plan with AI** on a goal): may ask up to three questions first (answer or skip), then proposes milestones and tasks with deadlines up to the target date, plus a recurring weekly focus session at a time that's free in your calendar. Plan and sessions are separate approvals. Progress then follows the goal's milestones and tasks. | An AI model. Runs on demand only, one run per goal at a time. |
-
-How runs work (`backend/app/automation/`):
-
-- A run is a list of steps stored in `automation_runs` / `automation_run_steps`. The worker claims
-  queued runs (`FOR UPDATE SKIP LOCKED`), executes one step at a time and stores each step's status,
-  so progress survives restarts and the page shows it live.
-- A step can also ask you questions; the run waits (it never times out on its own) and the step
-  runs again with your answers once you reply or skip.
-- A step that proposes changes creates ordinary approvals linked to the run (`automation_run_id`).
-  The run waits; when you've decided on all of them it resumes on its own. Cancelling a run
-  withdraws its pending proposals, so nothing is carried out afterwards.
-- Temporary errors (AI rate limits or timeouts, Google 5xx) are retried once; anything else fails
-  the run with the real reason. Every finished, failed or waiting run sends a notification that
-  links to it.
-- A run whose worker died is re-queued after 20 minutes. A schedule missed while the worker was down
-  runs once when it comes back, not once per missed slot. Changing your timezone moves schedules.
-
-## How the modules fit together
-
-- **Time**: task due dates, journal days and habit check-ins are calendar dates in the user's
-  timezone. Reminders and events are instants (UTC) plus the timezone they were created in, so
-  recurring ones stay at the same local time across daylight-saving changes.
-- **Recurrence**: tasks, reminders and events share one RFC 5545 RRULE implementation
-  (`app/core/recurrence.py`). Completing a recurring task creates the next one; recurring events are
-  expanded on read, and single occurrences can be removed.
-- **Links**: an event's reminder is a normal reminder kept in sync with the event; tasks and habits
-  can belong to a goal, and goal progress is computed from its milestones and tasks.
-- **Today overview** (`GET /api/v1/today`): one call that gathers today's events, due and overdue
-  tasks, next reminders, habits, active goals and free time. It powers the home dashboard; the
-  assistant's planning tools use a richer version (`app/services/planning.py`).
-- **Activity**: every change is written to `activity_logs` with the actor (`user` or `assistant`). Settings → Security shows only sign-in and session events.
-
-## Security model
-
-- **Sessions**: opaque random token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production).
-  Only an HMAC of the token is stored, so a database leak does not leak usable sessions. Sessions can
-  be listed and revoked; changing the password revokes all other sessions.
-- **CSRF**: double-submit token. Every non-GET `/api` request must send `X-CSRF-Token` matching the
-  `autolife_csrf` cookie.
-- **Same-origin API**: the browser only talks to Next.js, which proxies `/api/*` to FastAPI. No tokens
-  or secrets are ever exposed to client JavaScript.
-- **Passwords**: Argon2id with automatic rehash on login; timing-equalised for unknown emails.
-- **Rate limiting**: Redis fixed-window limits on signup, login (per IP and per email) and password
-  change. If Redis is down the limiter fails open and logs an error. The client IP comes from
-  `X-Forwarded-For` only when the request arrives from a `TRUSTED_PROXIES` address, so behind the
-  Next.js proxy each visitor gets their own bucket and nobody can lock everyone out.
-- **Request size**: bodies over 2 MiB are refused (413).
-- **Outbound requests to user-supplied URLs** (own AI model): in production, private, loopback,
-  link-local and reserved addresses are refused when saved *and* at connect time (the connection
-  goes to the exact address that was checked, which defeats DNS rebinding).
-- **Email content** is untrusted: HTML is stripped of active content and shown in a sandboxed
-  frame without scripts; links open with `noopener` so a page can't take over the reader; remote
-  images are blocked until allowed; attachments download unless they're plain images.
-- **Browser headers**: `X-Frame-Options: DENY`, a CSP that forbids framing, plugins, `<base>`
-  changes and off-site form posts, `nosniff`, a strict referrer policy and, in production, HSTS.
-  The login page only redirects to same-site paths.
-- **Local services**: Docker publishes Postgres and Redis on `127.0.0.1` only, so other devices
-  on your network can't reach them. In production use managed services with passwords/TLS.
-- **Ownership**: every personal table carries `user_id` with `ON DELETE CASCADE`; repositories always
-  filter by it. Account deletion removes all of a user's data, revokes AutoLife's Google access
-  and clears cached email.
-- **Audit log**: sign-ins, failed sign-ins, password changes, session revocations and settings changes
-  are recorded in `activity_logs` and visible under Settings → Security.
+- Business logic lives in services, never in routers; repositories always scope by user.
+- Every schema change gets an Alembic migration.
+- The UI handles loading, empty, success and error states; no button is shown that does nothing.
+- An integration is not reported as working until it has been tested against the real service.
 
 ## API
 
-Interactive docs: http://localhost:8000/api/docs (non-production). Summary in
-[`docs/API.md`](docs/API.md).
+- Interactive docs (non-production): <http://localhost:8000/api/docs>
+- Endpoint reference: [`docs/API.md`](docs/API.md)
+- Architecture decisions and build stages: [`docs/PLAN.md`](docs/PLAN.md)
+
+All endpoints live under `/api/v1`. Errors share one shape:
+
+```json
+{ "error": { "code": "invalid_credentials", "message": "Incorrect email or password", "details": null } }
+```
 
 ## Deployment
 
-Deployment guidance (container images, managed Postgres/Redis, HTTPS cookies) will be written in
-Stage 6. Key production settings today: `APP_ENV=production` (forces secure cookies), a strong
-`SECRET_KEY`, `TRUSTED_PROXIES` including your load balancer, the frontend's `BACKEND_URL`
-pointing at the API's internal address, and the frontend served with `npm run build && npm run
-start` (never `npm run dev`).
+Detailed deployment guides (container images, managed services) are planned for Stage 6. A
+production setup today needs:
+
+1. `APP_ENV=production`, a strong `SECRET_KEY` and a `TOKEN_ENCRYPTION_KEY`.
+2. Managed PostgreSQL 16 and Redis 7 with passwords and TLS; run `alembic upgrade head` on each
+   deploy.
+3. The API (`uvicorn app.main:app`) and **at least one worker** (`python -m app.worker`).
+4. The frontend built and served with `npm run build && npm run start` (never `npm run dev`),
+   with `BACKEND_URL` pointing at the API's internal address.
+5. HTTPS in front of the frontend, and `TRUSTED_PROXIES` including your load balancer.
+6. For Google: a redirect URI on your public domain, and Google's verification if the app is
+   public.
+
+## Project status and roadmap
+
+| Stage | Scope | Status |
+|---|---|---|
+| 1. Foundation | Auth, sessions, profiles, onboarding, app shell, command menu, dashboard, settings | ✅ Done |
+| 2. Core productivity | Tasks, reminders and worker, notifications, calendar, journal, goals and habits | ✅ Done |
+| 3. AI intelligence | Assistant with tool calling and approvals, day planning, weekly review, memory, daily briefing, bring-your-own model | ✅ Done |
+| 4. Google integrations | OAuth, Gmail, two-way Google Calendar sync, approval-gated sending | ✅ Done, verified against real Google |
+| 5. Automation | Workflow engine, schedules, approval and question gates, run history, four built-in workflows | 🚧 In progress: a permissions page (per-tool autonomy, revocation, activity log viewer) is next |
+| 6. Polish | Accessibility, performance, Postgres row-level security, data export, end-to-end tests, deployment guides | Planned |
+
+See [`docs/PLAN.md`](docs/PLAN.md) for details.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| The backend refuses to start with a `SECRET_KEY` error | Set a random `SECRET_KEY` in `.env` (see [Configure](#1-configure)). |
+| Reminders don't arrive, or automations never start | The worker isn't running: `cd backend && uv run python -m app.worker`. |
+| "Could not reach the AI provider" | The model server is down or the URL is wrong. For Ollama, check that `ollama serve` is running and the URL ends in `/v1`. |
+| A local model ignores tools or forgets instructions | Start Ollama with `OLLAMA_CONTEXT_LENGTH=32768` and use a model with tool support. |
+| Google asks you to reconnect after a week | Expected while your OAuth app is in Testing mode; reconnect in Settings → Connections. |
+| Pages feel slow | You're on the dev server; use `npm run build && npm run start`. |
+| `CancelledError … graceful shutdown` in the backend log | Harmless: `--reload` restarted while live-update streams were open. |
+
+## License
+
+No license has been chosen yet, so all rights are reserved by the author. Add a `LICENSE` file
+before distributing the project or accepting outside contributions.
