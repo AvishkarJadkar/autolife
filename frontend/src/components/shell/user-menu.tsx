@@ -42,8 +42,9 @@ export function UserMenu({ collapsed }: { collapsed?: boolean }) {
           "hover:bg-sidebar-accent flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
           collapsed && "justify-center",
         )}
-        aria-label="Account menu"
+        aria-label={collapsed ? "Account menu" : undefined}
       >
+        {!collapsed && <span className="sr-only">Account menu:</span>}
         <Avatar className="size-7">
           <AvatarFallback className="bg-foreground text-background text-[11px] font-medium">
             {initials(user.profile.display_name)}
