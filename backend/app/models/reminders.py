@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -57,7 +57,15 @@ class Reminder(UUIDPrimaryKey, UserOwned, Timestamps, Base):
 
 class Notification(UUIDPrimaryKey, UserOwned, Base):
     __tablename__ = "notifications"
-    __table_args__ = (Index("ix_notifications_user_created", "user_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_notifications_user_created", "user_id", "created_at"),
+        # The worker's email queue: only rows still waiting are indexed.
+        Index(
+            "ix_notifications_email_pending",
+            "created_at",
+            postgresql_where=text("email_status = 'pending'"),
+        ),
+    )
 
     # reminder | event | system
     type: Mapped[str] = mapped_column(String(24), nullable=False)
@@ -72,3 +80,9 @@ class Notification(UUIDPrimaryKey, UserOwned, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # Email copy: pending (new; the worker decides) | sent | skipped (not wanted, unverified
+    # address, no SMTP or too old) | failed (gave up after retries).
+    email_status: Mapped[str] = mapped_column(String(16), server_default="pending", nullable=False)
+    email_attempts: Mapped[int] = mapped_column(SmallInteger, server_default="0", nullable=False)
+    email_last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_error: Mapped[str | None] = mapped_column(String(300))

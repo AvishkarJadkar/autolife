@@ -14,13 +14,15 @@ import signal
 from datetime import timedelta
 
 from app.automation import engine as automations
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging
+from app.core.mailer import get_mailer_for
 from app.core.redis import close_redis, init_redis
 from app.core.timeutil import utcnow
 from app.db.session import dispose_engine, init_engine, session_scope
 from app.services.conversations import purge_expired_conversations
+from app.services.email_notifications import deliver_pending
 from app.services.google_calendar import record_sync_error, sync_all_due, sync_google_calendar
 from app.services.realtime import publish
 from app.services.reminders import dispatch_due_reminders
@@ -53,6 +55,12 @@ async def tick() -> int:
     for user_id, notification in fired:
         await publish(user_id, "notification", notification.model_dump(mode="json"))
     return len(fired)
+
+
+async def send_emails(settings: Settings) -> int:
+    """Email copies of new notifications (see app.services.email_notifications)."""
+    async with session_scope() as db:
+        return await deliver_pending(db, settings, get_mailer_for(settings))
 
 
 async def housekeeping() -> None:
@@ -98,6 +106,8 @@ async def run() -> None:
         except NotImplementedError:  # Windows: Ctrl+C raises KeyboardInterrupt instead
             pass
     logger.info("worker started (poll every %ss)", settings.worker_poll_seconds)
+    if not settings.smtp_configured:
+        logger.info("SMTP isn't configured: email notifications are off")
     last_housekeeping = 0.0
     last_calendar = 0.0
     last_schedule = 0.0
@@ -108,6 +118,10 @@ async def run() -> None:
                 await tick()
             except Exception:
                 logger.exception("reminder dispatch failed; retrying next tick")
+            try:
+                await send_emails(settings)
+            except Exception:
+                logger.exception("email delivery failed; retrying next tick")
             if loop.time() - last_schedule >= AUTOMATION_SCHEDULE_SECONDS:
                 last_schedule = loop.time()
                 try:

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AuthenticationError
+from app.core.mailer import Mailer, get_mailer_for
 from app.core.rate_limit import client_ip
 from app.db.session import get_db
 from app.models import Session, User
@@ -16,6 +17,13 @@ from app.services.context import UserContext
 
 DB = Annotated[AsyncSession, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+def get_mailer(settings: AppSettings) -> Mailer:
+    return get_mailer_for(settings)
+
+
+MailerDep = Annotated[Mailer, Depends(get_mailer)]
 
 
 def get_client_info(request: Request) -> ClientInfo:

@@ -38,5 +38,9 @@ class DeleteAccountRequest(BaseModel):
     confirm: Annotated[str, Field(description='Must be the literal string "DELETE"')]
 
 
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=300)
+
+
 class CsrfResponse(BaseModel):
     csrf_token: str

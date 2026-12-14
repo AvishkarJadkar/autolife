@@ -7,10 +7,17 @@ from app.api.deps import DB, AppSettings, Auth, Client
 from app.core.config import Settings
 from app.core.middleware import set_csrf_cookie
 from app.core.rate_limit import enforce_rate_limit
-from app.schemas.auth import ChangePasswordRequest, CsrfResponse, LoginRequest, SignupRequest
+from app.schemas.auth import (
+    ChangePasswordRequest,
+    CsrfResponse,
+    LoginRequest,
+    SignupRequest,
+    VerifyEmailRequest,
+)
 from app.schemas.common import OkResponse
 from app.schemas.user import SessionOut, UserOut
 from app.services.auth import AuthService
+from app.services.email_notifications import verify_token
 from app.services.users import serialize_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -53,7 +60,7 @@ async def signup(
         client=client,
     )
     _set_session_cookie(response, issued.token, settings)
-    return serialize_user(user)
+    return serialize_user(user, settings)
 
 
 @router.post("/login", response_model=UserOut)
@@ -67,7 +74,7 @@ async def login(
         email=body.email, password=body.password, client=client
     )
     _set_session_cookie(response, issued.token, settings)
-    return serialize_user(user)
+    return serialize_user(user, settings)
 
 
 @router.post("/logout", response_model=OkResponse)
@@ -78,8 +85,8 @@ async def logout(auth: Auth, response: Response, db: DB, settings: AppSettings) 
 
 
 @router.get("/me", response_model=UserOut)
-async def me(auth: Auth) -> UserOut:
-    return serialize_user(auth.user)
+async def me(auth: Auth, settings: AppSettings) -> UserOut:
+    return serialize_user(auth.user, settings)
 
 
 @router.post("/change-password", response_model=OkResponse)
@@ -118,4 +125,15 @@ async def revoke_session(
 @router.post("/sessions/revoke-others", response_model=OkResponse)
 async def revoke_other_sessions(auth: Auth, db: DB, settings: AppSettings) -> OkResponse:
     await AuthService(db, settings).revoke_other_sessions(auth.user.id, auth.session.id)
+    return OkResponse()
+
+
+@router.post("/verify-email", response_model=OkResponse)
+async def verify_email(
+    body: VerifyEmailRequest, db: DB, settings: AppSettings, client: Client
+) -> OkResponse:
+    """Confirms an address from the link in a verification email. Works signed in or out:
+    the signed link itself is the proof."""
+    await enforce_rate_limit(f"verify-email:ip:{client.ip_address}", 20)
+    await verify_token(db, body.token, settings)
     return OkResponse()

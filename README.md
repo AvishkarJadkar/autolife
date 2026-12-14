@@ -264,6 +264,22 @@ frontend.
 | `TOKEN_ENCRYPTION_KEY` | Fernet key(s) encrypting Google tokens and users' AI API keys. Comma-separate to rotate (newest first). |
 | `GOOGLE_CALENDAR_SYNC_MINUTES` | Background Calendar pull interval in the worker (default 1). |
 
+### Email (optional)
+
+| Variable | Purpose |
+|---|---|
+| `SMTP_HOST` / `SMTP_PORT` | Your mail provider's SMTP server (default port 587). |
+| `SMTP_SECURITY` | `starttls` (587, default), `ssl` (465) or `none` (local test servers only). |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | SMTP credentials, if your provider needs them. |
+| `SMTP_FROM` | Sender, e.g. `Autolife <no-reply@yourdomain.com>`. |
+
+With SMTP configured, users can confirm their address (a signed link, valid for 24 hours) and then
+turn on **Settings → Preferences → Email**. The worker then emails each new reminder, event
+reminder and automation update. It retries failures with back-off, gives up after 5 attempts and
+never sends anything more than 6 hours old. Without SMTP the setting says email isn't available.
+Delivery was checked end to end against a local SMTP server (Mailpit). A commercial provider has
+not been tried from this repository yet.
+
 ## AI models
 
 The AI features (assistant, daily briefing, email summaries, automations) use the first model
@@ -418,6 +434,9 @@ did, filterable by area and by who did it.
   `nosniff`, a strict referrer policy and (in production) HSTS are sent.
 - **Audit log:** sign-ins, failed sign-ins, password changes, session revocations and changes
   made by you or the assistant are recorded in `activity_logs`.
+- **Email:** notifications go only to addresses their owner confirmed through a signed,
+  expiring link, which closes the "sign up with someone else's address" spam route. Header
+  values are sanitised, and the HTML is escaped.
 - **Account deletion** removes all of a user's data, revokes Google access and clears cached
   email.
 
