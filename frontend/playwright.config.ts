@@ -16,6 +16,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    // E2E_IGNORE_HTTPS_ERRORS=1 for a local production stack with a self-signed certificate.
+    ignoreHTTPSErrors: !!process.env.E2E_IGNORE_HTTPS_ERRORS,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

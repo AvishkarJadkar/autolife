@@ -479,18 +479,20 @@ All endpoints live under `/api/v1`. Errors share one shape:
 
 ## Deployment
 
-Detailed deployment guides (container images, managed services) are planned for Stage 6. A
-production setup today needs:
+Production images and a ready-to-run stack are included. The full guide, covering a single server
+and container platforms, with backups, scaling and a checklist, is in
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-1. `APP_ENV=production`, a strong `SECRET_KEY` and a `TOKEN_ENCRYPTION_KEY`.
-2. Managed PostgreSQL 16 and Redis 7 with passwords and TLS; run `alembic upgrade head` on each
-   deploy.
-3. The API (`uvicorn app.main:app`) and **at least one worker** (`python -m app.worker`).
-4. The frontend built and served with `npm run build && npm run start` (never `npm run dev`),
-   with `BACKEND_URL` pointing at the API's internal address.
-5. HTTPS in front of the frontend, and `TRUSTED_PROXIES` including your load balancer.
-6. For Google: a redirect URI on your public domain, and Google's verification if the app is
-   public.
+The quickest route is one server with Docker Compose. Caddy terminates HTTPS and gets the
+certificate for your domain automatically:
+
+```bash
+cp deploy/production.env.example .env.production   # set DOMAIN and the secrets
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+```
+
+This starts Caddy, the web server, the API, a worker and Postgres and Redis, which are private
+to the stack. Database migrations run before the API and worker start.
 
 ## Project status and roadmap
 

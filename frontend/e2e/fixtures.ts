@@ -10,7 +10,8 @@ export const test = base.extend<object, { workerStorageState: string }>({
   workerStorageState: [
     async ({ browser }, provide, workerInfo) => {
       const file = workerInfo.project.outputDir + `/.auth/worker-${workerInfo.parallelIndex}.json`;
-      const page = await browser.newPage({ storageState: undefined, baseURL: workerInfo.project.use.baseURL });
+      const { baseURL, ignoreHTTPSErrors } = workerInfo.project.use;
+      const page = await browser.newPage({ baseURL, ignoreHTTPSErrors });
       await signUpViaApi(page);
       await page.context().storageState({ path: file });
       await page.close();

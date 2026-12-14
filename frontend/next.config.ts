@@ -8,6 +8,8 @@ loadEnvConfig(path.resolve(process.cwd(), ".."));
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8000";
 
 const nextConfig: NextConfig = {
+  // The Docker image runs the self-contained server (see Dockerfile); `npm run start` doesn't.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   // Assistant replies stream over the /api proxy; a slow (e.g. local) model can take minutes.
   experimental: { proxyTimeout: 10 * 60_000 },
   turbopack: {

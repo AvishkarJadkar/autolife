@@ -1,0 +1,9 @@
+# HTTPS in front of Autolife. Caddy gets and renews a certificate for $DOMAIN
+# automatically (the domain's DNS must point here and ports 80/443 must be open).
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000 {
+		# Assistant replies and live updates stream; send each chunk straight on.
+		flush_interval -1
+	}
+}
