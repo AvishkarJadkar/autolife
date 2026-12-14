@@ -184,6 +184,17 @@ resumes that run.
 | POST | `/automations/runs/{id}/answer` | `{answers: [string], skip?: bool}` | For a run with `waiting_for: "input"`: answers in the order of `questions` (blank = no answer), or `skip: true`. The run continues. `409` if it isn't waiting for answers. |
 | POST | `/automations/runs/{id}/cancel` | — | Stops the run; its pending approvals are withdrawn (status `expired`). `409` if it has already finished. |
 
+## Permissions and activity
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/permissions` | — | `{autonomy, groups, tools}`: every assistant action with its `label`, `group`, `risk`, the `modes` it may be set to, the `mode` that applies now, its `default_mode`, `custom` and how many approvals are `pending_approvals` for it. |
+| PUT | `/permissions/tools/{name}` | `{mode: "auto" \| "ask" \| "off"}` | Set one action. Read actions allow `auto`/`off`; consequential ones (and `propose_schedule`) `ask`/`off`; reversible ones all three. Setting the default removes the override. `off` withdraws that action's pending approvals (status `expired`) and returns `{tool, withdrawn}`. `400 mode_not_allowed`, `404` for unknown or automation-only actions. |
+| POST | `/permissions/reset` | — | Removes every override. |
+| GET | `/activity` | `category?`, `actor?` (`user`, `assistant`, `system`), `cursor?`, `limit?` (≤ 100, default 50) | The activity log, newest first: `{items, next_cursor}`. Categories: `tasks`, `reminders`, `calendar`, `journal`, `goals`, `memory`, `email`, `approvals`, `automations`, `assistant`, `security`, `settings`. Pass `next_cursor` back as `cursor` for older entries. |
+
+An action turned off can't be used anywhere: the assistant gets an error (and is told up front which actions are off), an approval for it that is somehow still waiting fails with that reason instead of running, and automations that exist to propose it report it in `blocked_reason` and are skipped by the scheduler.
+
 ## Memory
 
 | Method | Path | Body / query | Description |

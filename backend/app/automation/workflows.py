@@ -452,6 +452,7 @@ register(
         ),
         default_schedule={"weekdays": [0, 1, 2, 3, 4], "time": "08:30"},
         needs=("ai_optional",),
+        tools=("create_calendar_event",),
     )
 )
 
@@ -604,5 +605,6 @@ register(
         ),
         default_schedule={"weekdays": [0, 1, 2, 3, 4], "time": "09:00"},
         needs=("ai", "gmail"),
+        tools=("send_email",),
     )
 )

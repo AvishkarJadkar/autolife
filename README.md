@@ -20,6 +20,7 @@ real data, but never takes a consequential action without your approval.
 - [AI models](#ai-models)
 - [Google integration (Gmail and Calendar)](#google-integration-gmail-and-calendar)
 - [Automations](#automations)
+- [Permissions](#permissions)
 - [Security and privacy](#security-and-privacy)
 - [Development](#development)
 - [API](#api)
@@ -63,7 +64,7 @@ real data, but never takes a consequential action without your approval.
 | **Goals & Habits** | Goals with milestones and linked tasks, progress computed from both; daily and weekly habits with streaks and history; **Plan with AI** for any goal. |
 | **Memory** | What the assistant knows about you (people, preferences, projects, dates): searchable, editable and deletable. |
 | **Automations** | Built-in multi-step workflows with schedules, live step-by-step progress, approvals, questions and a run history. |
-| **Settings** | Profile, timezone and working hours, appearance (light and dark), notifications, AI model, connected apps, sessions and security log, conversation retention, account deletion. |
+| **Settings** | Profile, timezone and working hours, appearance (light and dark), notifications, AI model, per-action permissions, connected apps, full activity log, sessions and security, conversation retention, account deletion. |
 
 Also included: a global command menu (**Ctrl/⌘ + K**), in-app and browser notifications pushed
 live over Server-Sent Events, a collapsible sidebar and guided onboarding (connecting Google is
@@ -371,6 +372,26 @@ How runs work (`backend/app/automation/`):
 - A run whose worker stopped is re-queued after 20 minutes. A schedule missed while the worker was
   down runs once when it's back, not once per missed slot.
 
+## Permissions
+
+**Settings → Permissions** decides what the assistant and automations may do, action by
+action:
+
+| Kind of action | Choices | Default |
+|---|---|---|
+| Reading your data (search tasks, read calendar, read email, …) | Automatic · Off | Automatic |
+| Changes you can undo (create a task, set a reminder, add an event, …) | Automatic · Ask me · Off | Follows **Assistant autonomy**: "Ask before every change" or "Make reversible changes freely" |
+| Consequential (delete tasks, change or delete events, send email) and day plans | Ask me · Off | Ask me (never automatic) |
+
+Turning an action **off** revokes it everywhere: the assistant is told it can't use it, any
+approvals still waiting for it are withdrawn, and automations built around it (Daily planning
+needs *Add events*, Email follow-up needs *Send email*) show as blocked and don't run on their
+schedule. Events that clash with your calendar always ask first, even when *Add events* is
+Automatic. The same page shows connected apps, with a link to disconnect them.
+
+**Settings → Activity** is the full activity log: everything you, the assistant and Autolife
+did, filterable by area and by who did it.
+
 ## Security and privacy
 
 - **Sessions:** an opaque random token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` in
@@ -479,7 +500,7 @@ production setup today needs:
 | 2. Core productivity | Tasks, reminders and worker, notifications, calendar, journal, goals and habits | ✅ Done |
 | 3. AI intelligence | Assistant with tool calling and approvals, day planning, weekly review, memory, daily briefing, bring-your-own model | ✅ Done |
 | 4. Google integrations | OAuth, Gmail, two-way Google Calendar sync, approval-gated sending | ✅ Done, verified against real Google |
-| 5. Automation | Workflow engine, schedules, approval and question gates, run history, four built-in workflows | 🚧 In progress: a permissions page (per-tool autonomy, revocation, activity log viewer) is next |
+| 5. Automation | Workflow engine, schedules, approval and question gates, run history, four built-in workflows, per-action permissions and the activity log | ✅ Done |
 | 6. Polish | Accessibility, performance, Postgres row-level security, data export, end-to-end tests, deployment guides | Planned |
 
 See [`docs/PLAN.md`](docs/PLAN.md) for details.

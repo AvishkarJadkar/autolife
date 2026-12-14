@@ -216,7 +216,13 @@ function WorkflowCard({ wf, onOpenRun }: { wf: AutomationWorkflow; onOpenRun: (i
           <span>
             {wf.blocked_reason}{" "}
             <Link
-              href={wf.blocked_reason.includes("AI model") ? "/settings?tab=ai" : "/settings?tab=connections"}
+              href={
+                wf.blocked_reason.includes("AI model")
+                  ? "/settings?tab=ai"
+                  : wf.blocked_reason.includes("Permissions")
+                    ? "/settings?tab=permissions"
+                    : "/settings?tab=connections"
+              }
               className="text-foreground underline underline-offset-4"
             >
               Open settings

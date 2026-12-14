@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { Loader2, Monitor } from "lucide-react";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError } from "@/lib/api";
 import { describeUserAgent } from "@/lib/user-agent";
+import { describeActivity } from "@/lib/activity";
 import type { ActivityEntry, SessionInfo } from "@/types";
 
 const sessionsKey = ["auth", "sessions"] as const;
@@ -154,23 +156,19 @@ function Sessions() {
   );
 }
 
-const ACTION_LABELS: Record<string, string> = {
-  "auth.signup": "Account created",
-  "auth.login": "Signed in",
-  "auth.login_failed": "Failed sign-in attempt",
-  "auth.logout": "Signed out",
-  "auth.password_changed": "Password changed",
-  "auth.session_revoked": "Session signed out",
-  "auth.other_sessions_revoked": "Other sessions signed out",
-  "profile.updated": "Profile updated",
-  "preferences.updated": "Preferences updated",
-  "onboarding.completed": "Onboarding completed",
-};
 
 function RecentActivity() {
   const activity = useQuery({ queryKey: activityKey, queryFn: () => api<ActivityEntry[]>("/me/activity?scope=security") });
   return (
-    <SettingsCard title="Recent activity" description="Security-relevant events on your account.">
+    <SettingsCard
+      title="Recent activity"
+      description="Security-relevant events on your account."
+      footer={
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/settings?tab=activity">Full activity log</Link>
+        </Button>
+      }
+    >
       {activity.isPending ? (
         <Skeleton className="h-24" />
       ) : activity.isError ? (
@@ -182,7 +180,7 @@ function RecentActivity() {
           {activity.data.slice(0, 12).map((a) => (
             <li key={a.id} className="flex items-baseline justify-between gap-4 text-sm">
               <span className={a.action === "auth.login_failed" ? "text-destructive" : undefined}>
-                {ACTION_LABELS[a.action] ?? a.action}
+                {describeActivity(a)}
               </span>
               <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                 {a.ip_address ? `${a.ip_address} · ` : ""}

@@ -14,6 +14,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app.ai.permissions import effective_mode, off_message
 from app.ai.tools.base import ApprovalPreview, Tool, ToolEnv
 from app.ai.tools.catalog import REGISTRY, policy_exempt
 from app.ai.types import ToolCall
@@ -49,7 +50,9 @@ def validation_message(exc: ValidationError) -> str:
     return "; ".join(parts)
 
 
-async def approval_reason(env: ToolEnv, tool: Tool, args: Any, autonomy: str) -> str | None:
+async def approval_reason(
+    env: ToolEnv, tool: Tool, args: Any, autonomy: str, overrides: dict[str, str] | None = None
+) -> str | None:
     if tool.always_confirm:
         return tool.always_confirm
     if tool.risk == "consequential":
@@ -60,7 +63,7 @@ async def approval_reason(env: ToolEnv, tool: Tool, args: Any, autonomy: str) ->
             return reason
     if (
         tool.risk == "reversible"
-        and autonomy != "auto_reversible"
+        and effective_mode(tool, autonomy, overrides or {}) == "ask"
         and not policy_exempt(tool, args)
     ):
         return ASK_REASON
@@ -95,6 +98,7 @@ async def execute_tool_call(
     *,
     autonomy: str,
     message_id: uuid.UUID | None,
+    overrides: dict[str, str] | None = None,
 ) -> ExecResult:
     started = time.monotonic()
     tool = REGISTRY.get(call.name)
@@ -142,6 +146,11 @@ async def execute_tool_call(
         return finish(
             "invalid", {"error": msg}, error=msg, summary="Invalid arguments", is_error=True
         )
+    if effective_mode(tool, autonomy, overrides or {}) == "off":
+        msg = off_message(tool)
+        return finish(
+            "failed", {"error": msg}, error=msg, summary="Turned off by you", is_error=True
+        )
     try:
         args = tool.args.model_validate(call.input)
     except ValidationError as exc:
@@ -157,7 +166,7 @@ async def execute_tool_call(
     try:
         if tool.check:
             await tool.check(env, args)
-        reason = await approval_reason(env, tool, args, autonomy)
+        reason = await approval_reason(env, tool, args, autonomy, overrides)
         if reason:
             preview = await tool.preview(env, args)
     except AppError as exc:
