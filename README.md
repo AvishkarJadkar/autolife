@@ -441,7 +441,13 @@ did, filterable by area and by who did it.
 - **Outbound requests to user-supplied URLs** (own AI model): in production, private and reserved
   addresses are refused when saved and again at connect time, which defeats DNS rebinding.
 - **Request limits and headers:** bodies over 2 MiB are refused; a CSP, `X-Frame-Options: DENY`,
-  `nosniff`, a strict referrer policy and (in production) HSTS are sent.
+  `nosniff`, a strict referrer policy and (in production) HSTS are sent. In production the CSP
+  also lets scripts load only from the app's own site and lets the page connect only to it, so
+  injected markup can't pull in a remote script or send data elsewhere (an end-to-end test
+  checks that no page trips it).
+- **Safe production settings:** with `APP_ENV=production` the backend refuses to start if
+  `SECRET_KEY` is shorter than 32 characters or `APP_BASE_URL` isn't `https://`. Configuration
+  errors never print the values they were given, so secrets can't leak into logs that way.
 - **Audit log:** sign-ins, failed sign-ins, password changes, session revocations and changes
   made by you or the assistant are recorded in `activity_logs`.
 - **Email:** notifications go only to addresses their owner confirmed through a signed,

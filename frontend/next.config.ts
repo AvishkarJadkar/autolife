@@ -7,6 +7,14 @@ loadEnvConfig(path.resolve(process.cwd(), ".."));
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8000";
 
+function contentSecurityPolicy(): string {
+  const always = ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"];
+  if (process.env.NODE_ENV !== "production") return always.join("; ");
+  return [...always, "script-src 'self' 'unsafe-inline'", "connect-src 'self'", "worker-src 'self' blob:"].join(
+    "; ",
+  );
+}
+
 const nextConfig: NextConfig = {
   // The Docker image runs the self-contained server (see Dockerfile); `npm run start` doesn't.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
@@ -32,11 +40,11 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
           // Defence in depth: no framing, plugins, <base> hijacking or off-site form posts.
-          // (Scripts are left to Next.js, which needs inline bootstrap scripts.)
-          {
-            key: "Content-Security-Policy",
-            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
-          },
+          // In production, scripts may only come from this site (Next.js needs its inline
+          // bootstrap scripts) and the page may only talk to this site, so injected markup
+          // can't load a remote script or send data elsewhere. Images stay open: emails show
+          // remote images inside their sandboxed frame, which inherits this policy.
+          { key: "Content-Security-Policy", value: contentSecurityPolicy() },
           ...(process.env.NODE_ENV === "production"
             ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
             : []),

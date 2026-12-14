@@ -38,6 +38,7 @@ test("turning an action off blocks the automation that needs it", async ({ page 
 
 test("download my data gives a zip", async ({ page }) => {
   await page.goto("/settings?tab=account");
+  await settled(page); // a click before the page is interactive does nothing
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download my data" }).click();
   const file = await download;

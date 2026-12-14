@@ -17,6 +17,25 @@ test.describe("accessibility", () => {
 
 });
 
+test.describe("security policy", () => {
+  // Against a production build this proves the Content-Security-Policy doesn't block
+  // anything the app itself needs (in development the policy is looser).
+  test("no page triggers a Content-Security-Policy violation", async ({ page }) => {
+    test.setTimeout(180_000);
+    const violations: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && /Content Security Policy/i.test(msg.text())) {
+        violations.push(`${page.url()}: ${msg.text()}`);
+      }
+    });
+    for (const path of ["/login", ...APP_PAGES]) {
+      await page.goto(path);
+      await settled(page);
+    }
+    expect(violations, violations.join("\n")).toEqual([]);
+  });
+});
+
 test.describe("accessibility, signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
