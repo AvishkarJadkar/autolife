@@ -2,11 +2,15 @@ from typing import Literal
 
 from fastapi import APIRouter, Response
 
-from app.api.deps import DB, AppSettings, Auth
+from app.api.deps import DB, AppSettings, Auth, Ctx
+from app.core.rate_limit import enforce_rate_limit
+from app.core.timeutil import utcnow
 from app.repositories.activity import ActivityRepository
 from app.schemas.auth import DeleteAccountRequest
 from app.schemas.common import OkResponse
 from app.schemas.user import ActivityOut, PreferencesUpdate, ProfileUpdate, UserOut
+from app.services.context import record
+from app.services.export import build_export
 from app.services.users import UserService, serialize_user
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -36,6 +40,27 @@ async def activity(
 ) -> list[ActivityOut]:
     rows = await ActivityRepository(db).list_for_user(auth.user.id, limit=50, scope=scope)
     return [ActivityOut.model_validate(r) for r in rows]
+
+
+@router.get(
+    "/export",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}}, "description": "ZIP of your data"}},
+)
+async def export_data(ctx: Ctx, db: DB) -> Response:
+    """Everything Autolife stores about you, as a ZIP of JSON files (secrets excluded)."""
+    await enforce_rate_limit(f"export:{ctx.user_id}", 5, 3600)
+    content, counts = await build_export(db, ctx.user_id)
+    await record(db, ctx, "account.exported", data={"rows": sum(counts.values())})
+    filename = f"autolife-export-{utcnow():%Y-%m-%d}.zip"
+    return Response(
+        content,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.delete("", response_model=OkResponse)

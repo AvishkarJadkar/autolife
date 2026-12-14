@@ -26,6 +26,7 @@ const ACTIONS: Record<string, string | Describe> = {
   "profile.updated": "Updated the profile",
   "preferences.updated": "Updated preferences",
   "onboarding.completed": "Finished onboarding",
+  "account.exported": "Downloaded a copy of your data",
   "task.created": (d) => `Created task${quote(d.title)}`,
   "task.completed": (d) => `Completed task${quote(d.title)}`,
   "task.deleted": (d) => `Deleted task${quote(d.title)}`,

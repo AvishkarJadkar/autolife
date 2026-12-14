@@ -46,7 +46,7 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
     "approvals": ("approval.",),
     "automations": ("automation.",),
     "assistant": ("conversation.", "ai.", "permission."),
-    "security": ("auth.", "integration."),
+    "security": ("auth.", "integration.", "account."),
     "settings": ("profile.", "preferences.", "onboarding.", "permission."),
 }
 
