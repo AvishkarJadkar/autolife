@@ -66,7 +66,7 @@ real data, but never takes a consequential action without your approval.
 | **Automations** | Built-in multi-step workflows with schedules, live step-by-step progress, approvals, questions and a run history. |
 | **Settings** | Profile, timezone and working hours, appearance (light and dark), notifications, AI model, per-action permissions, connected apps, full activity log, sessions and security, conversation retention, data download and account deletion. |
 
-Also included: a global command menu (**Ctrl/⌘ + K**), in-app and browser notifications pushed
+Also included: a public landing page at `/` (signed-in visitors go straight to Home), a global command menu (**Ctrl/⌘ + K**), in-app and browser notifications pushed
 live over Server-Sent Events, email notifications (when SMTP is configured), a collapsible sidebar and guided onboarding (connecting Google is
 optional).
 

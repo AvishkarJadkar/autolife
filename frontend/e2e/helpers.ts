@@ -55,8 +55,19 @@ export const APP_PAGES = [
   "/settings?tab=account",
 ];
 
-/** Wait until the page has finished loading its data (no skeletons left). */
+/** Wait until the page has finished loading its data (no skeletons left) and animating. */
 export async function settled(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
+  await animationsDone(page);
+}
+
+/** Wait for entrance animations (finite ones; spinners loop forever) to finish. Measuring
+ *  colour contrast mid-fade sees half-transparent text and reports false failures. */
+export async function animationsDone(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity),
+  );
 }

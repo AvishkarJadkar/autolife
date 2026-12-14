@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
-import { APP_PAGES, settled } from "./helpers";
+import { animationsDone, APP_PAGES, settled } from "./helpers";
 
 test.describe("accessibility", () => {
   for (const path of APP_PAGES) {
@@ -39,9 +39,10 @@ test.describe("security policy", () => {
 test.describe("accessibility, signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  for (const path of ["/login", "/signup"]) {
+  for (const path of ["/", "/login", "/signup"]) {
     test(`no serious accessibility problems on ${path} (signed out)`, async ({ page }) => {
       await page.goto(path);
+      await animationsDone(page);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
       expect(serious.map((v) => v.id)).toEqual([]);
