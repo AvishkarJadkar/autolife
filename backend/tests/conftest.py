@@ -19,6 +19,7 @@ import app.models  # noqa: F401
 from app.core import security
 from app.core.config import Settings, get_settings
 from app.core.redis import close_redis, get_redis, init_redis
+from app.db import rls
 from app.db.base import Base
 from app.db.session import dispose_engine, get_engine, init_engine
 from app.main import create_app
@@ -53,6 +54,9 @@ async def _resources(settings: Settings) -> AsyncIterator[None]:
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS citext"))
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
+        # The same row-level security as the migrations: tests run with it on.
+        for stmt in rls.all_statements(rls.owned_tables(Base.metadata)):
+            await conn.execute(text(stmt))
     yield
     await dispose_engine()
     await close_redis()

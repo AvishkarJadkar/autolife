@@ -31,7 +31,7 @@ def production_urls(monkeypatch, settings):
 
 
 async def user_id(email: str):
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         return (await db.execute(select(User.id).where(User.email == email))).scalar_one()
 
 
@@ -62,7 +62,7 @@ async def test_connect_ollama_on_this_machine(authed):
     s = (await authed.get(f"{API}/assistant/status")).json()
     assert s["configured"] is True and s["provider"] == "ollama" and s["model"] == "qwen3.5:4b"
 
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         config = await model_config_for(db, await user_id("ada@example.com"))
     assert config is not None and config.source == "user" and config.protocol == "openai"
     assert config.reasoning_effort == "none" and config.api_key is None
@@ -77,14 +77,14 @@ async def test_api_key_is_encrypted_and_never_returned(authed, crypto):
     )
     assert r.status_code == 200, r.text
     assert KEY not in r.text and r.json()["own"]["api_key_hint"] == "…abcd"
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         row = (await db.execute(select(UserAISettings))).scalar_one()
     assert row.api_key_enc and KEY not in row.api_key_enc
 
     # Saving again without a key keeps it; the official URL is used.
     r = await authed.put(f"{API}/me/ai", json={"provider": "openai", "model": "gpt-y"})
     assert r.json()["own"]["has_api_key"] is True
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         config = await model_config_for(db, row.user_id)
     assert config.api_key == KEY and config.base_url == "https://api.openai.com/v1"
 
@@ -94,7 +94,7 @@ async def test_api_key_is_encrypted_and_never_returned(authed, crypto):
 
     r = await authed.delete(f"{API}/me/ai")
     assert r.json()["own"] is None
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         assert (await db.execute(select(UserAISettings))).scalar_one_or_none() is None
 
 

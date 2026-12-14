@@ -80,7 +80,7 @@ async def test_connect_flow_stores_encrypted_tokens(authed, google):
     assert g["account"]["email"] == "ada@gmail.com"
     assert g["account"]["features"] == ["gmail"] and g["account"]["status"] == "active"
 
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         cred = (await db.execute(select(OAuthCredential))).scalar_one()
     issued = list(google.access_tokens)[-1]
     assert issued not in cred.access_token_enc and cred.refresh_token_enc
@@ -130,7 +130,7 @@ async def test_partially_granted_scopes(authed, google):
 
 async def test_refresh_and_revoked_grant(authed, google):
     await connect(authed, google, ["gmail"])
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         await db.execute(
             update(OAuthCredential).values(expires_at=datetime.now(UTC) - timedelta(minutes=1))
         )
@@ -139,7 +139,7 @@ async def test_refresh_and_revoked_grant(authed, google):
     assert google.token_requests[-1]["grant_type"] == "refresh_token"
 
     google.refresh_tokens.clear()  # user revoked access at myaccount.google.com
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         await db.execute(
             update(OAuthCredential).values(expires_at=datetime.now(UTC) - timedelta(minutes=1))
         )
@@ -161,12 +161,12 @@ async def test_disconnect_revokes_and_removes_synced_events(authed, google):
         }
     )
     await connect(authed, google)
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         assert (await db.execute(select(CalendarEvent))).scalars().all()
     r = await authed.delete(f"{API}/integrations/google")
     assert r.status_code == 200 and r.json() == {"revoked_at_google": True}
     assert len(google.revoked) == 1 and google.revoked[0].startswith("1//")
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         assert not (await db.execute(select(CalendarEvent))).scalars().all()
         assert not (await db.execute(select(ConnectedAccount))).scalars().all()
         assert not (await db.execute(select(OAuthCredential))).scalars().all()
@@ -398,7 +398,7 @@ async def test_initial_sync_maps_events(authed, google):
     assert ("1:1 (moved)", "2030-01-20T15:00", False) in got
     holiday = next(o for o in occ if o["title"] == "Holiday")
     assert holiday["end"][:10] == "2030-01-10"
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         dentist = (
             await db.execute(select(CalendarEvent).where(CalendarEvent.external_id == "one"))
         ).scalar_one()
@@ -423,7 +423,7 @@ async def test_incremental_sync_and_expired_token(authed, google):
     assert "Dentist (moved)" in titles and "Holiday" not in titles
 
     # The sync token expires: a full listing replaces it and drops what Google no longer has.
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         token = (await db.execute(select(ConnectedAccount))).scalar_one().calendar_sync_token
     google.expired_sync_tokens.add(token)
     del google.events["one"]  # gone without a tombstone (outside the incremental feed)
@@ -436,7 +436,7 @@ async def test_incremental_sync_and_expired_token(authed, google):
 async def test_edits_go_to_google_first(authed, google):
     seed_calendar(google)
     await connect(authed, google, ["calendar"])
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         ev = (
             await db.execute(select(CalendarEvent).where(CalendarEvent.external_id == "one"))
         ).scalar_one()
@@ -478,7 +478,7 @@ async def test_create_in_google_and_cancel_occurrence(authed, google):
     inserted = [e for e in google.events.values() if e.get("summary") == "Gym"]
     assert inserted and inserted[0]["start"]["dateTime"].startswith("2030-01-09T07:00")
 
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         weekly = (
             await db.execute(select(CalendarEvent).where(CalendarEvent.external_id == "weekly"))
         ).scalar_one()
@@ -501,7 +501,7 @@ async def test_create_in_google_requires_calendar(authed, google):
         },
     )
     assert r.status_code == 409
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         assert (await db.execute(text("SELECT count(*) FROM calendar_events"))).scalar() == 0
 
 
@@ -510,7 +510,7 @@ async def test_worker_sync_records_errors(authed, google):
 
     seed_calendar(google)
     await connect(authed, google, ["calendar"])
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         await db.execute(update(ConnectedAccount).values(calendar_synced_at=None))
     google.put_event({"id": "new", "summary": "New one",
                       "start": {"dateTime": "2030-01-10T10:00:00Z"},
@@ -520,7 +520,7 @@ async def test_worker_sync_records_errors(authed, google):
     assert "New one" in {o["title"] for o in occ}
     assert await sync_calendars(5) == 0  # synced recently: not due
 
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         await db.execute(update(ConnectedAccount).values(calendar_synced_at=None))
     google.fail_next["GET www.googleapis.com/calendar/v3"] = 500
     assert await sync_calendars(5) == 0

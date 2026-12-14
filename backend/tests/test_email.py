@@ -70,7 +70,7 @@ async def verify(client, mailer) -> None:
 
 
 async def deliver(settings, mailer, now=None) -> int:
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         return await deliver_pending(db, settings, mailer, now=now)
 
 
@@ -80,12 +80,12 @@ async def fire_reminder(client, title="Pay rent", notes="Before noon") -> None:
         "/api/v1/reminders", json={"title": title, "notes": notes, "remind_at": when.isoformat()}
     )
     assert r.status_code == 201, r.text
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         await dispatch_due_reminders(db, now=when + timedelta(seconds=1))
 
 
 async def statuses() -> list[str]:
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         return list((await db.execute(select(Notification.email_status))).scalars())
 
 
@@ -220,7 +220,7 @@ async def test_failures_retry_with_backoff_then_give_up(user, mailer, smtp):
     now = datetime.now(UTC)
     assert await deliver(smtp, mailer, now=now) == 0
     assert await deliver(smtp, mailer, now=now + timedelta(seconds=30)) == 0  # backing off
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         n = (await db.execute(select(Notification))).scalar_one()
         assert (n.email_status, n.email_attempts) == ("pending", 1)
         assert "451" in (n.email_error or "")

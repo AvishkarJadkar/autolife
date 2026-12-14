@@ -7,6 +7,7 @@ from app.api.deps import DB, AppSettings, Auth, Client
 from app.core.config import Settings
 from app.core.middleware import set_csrf_cookie
 from app.core.rate_limit import enforce_rate_limit
+from app.db.rls import act_as_system
 from app.schemas.auth import (
     ChangePasswordRequest,
     CsrfResponse,
@@ -52,6 +53,7 @@ async def signup(
     body: SignupRequest, response: Response, db: DB, settings: AppSettings, client: Client
 ) -> UserOut:
     await enforce_rate_limit(f"signup:ip:{client.ip_address}", settings.rate_limit_auth_per_minute)
+    await act_as_system(db)  # no user yet: checks the address across all accounts
     user, issued = await AuthService(db, settings).signup(
         email=body.email,
         password=body.password,
@@ -68,6 +70,7 @@ async def login(
     body: LoginRequest, response: Response, db: DB, settings: AppSettings, client: Client
 ) -> UserOut:
     limit = settings.rate_limit_auth_per_minute
+    await act_as_system(db)  # no user yet: looks the account up by email
     await enforce_rate_limit(f"login:ip:{client.ip_address}", limit * 3)
     await enforce_rate_limit(f"login:email:{body.email.lower()}", limit)
     user, issued = await AuthService(db, settings).login(
@@ -135,5 +138,6 @@ async def verify_email(
     """Confirms an address from the link in a verification email. Works signed in or out:
     the signed link itself is the proof."""
     await enforce_rate_limit(f"verify-email:ip:{client.ip_address}", 20)
+    await act_as_system(db)  # the signed link, not a session, says who this is
     await verify_token(db, body.token, settings)
     return OkResponse()

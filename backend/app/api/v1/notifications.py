@@ -60,7 +60,7 @@ async def stream(request: Request, settings: AppSettings) -> StreamingResponse:
     token = request.cookies.get(settings.session_cookie_name)
     if not token:
         raise AuthenticationError("Not signed in")
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:  # session-cookie lookup, before a user
         resolved = await AuthService(db, settings).resolve(token)
     if resolved is None:
         raise AuthenticationError("Your session has expired. Please sign in again.")

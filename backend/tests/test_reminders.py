@@ -14,7 +14,7 @@ def parse(s: str) -> datetime:
 
 
 async def dispatch(now: datetime):
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         return await dispatch_due_reminders(db, now=now)
 
 

@@ -102,7 +102,7 @@ def test_tool_specs_are_stable_and_self_contained():
 
 async def test_retention_purges_only_expired(client):
     await signup(client)
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         uid = (await db.execute(text("SELECT id FROM users"))).scalar_one()
         old, fresh = uuid.uuid4(), uuid.uuid4()
         for cid, age in ((old, 100), (fresh, 5)):
@@ -114,7 +114,7 @@ async def test_retention_purges_only_expired(client):
                 ),
                 {"id": cid, "u": uid, "d": age},
             )
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         assert await purge_expired_conversations(db) == 1
         left = (await db.execute(text("SELECT id FROM conversations"))).scalars().all()
     assert left == [fresh]

@@ -49,7 +49,7 @@ async def run_automations(stop: asyncio.Event) -> None:
 
 
 async def tick() -> int:
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         fired = await dispatch_due_reminders(db)
     # Publish only after the transaction committed.
     for user_id, notification in fired:
@@ -59,13 +59,13 @@ async def tick() -> int:
 
 async def send_emails(settings: Settings) -> int:
     """Email copies of new notifications (see app.services.email_notifications)."""
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         return await deliver_pending(db, settings, get_mailer_for(settings))
 
 
 async def housekeeping() -> None:
     """Hourly: delete conversations past each user's retention period."""
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         purged = await purge_expired_conversations(db)
     if purged:
         logger.info("deleted %d conversation(s) past their retention period", purged)
@@ -74,21 +74,21 @@ async def housekeeping() -> None:
 async def sync_calendars(every_minutes: int) -> int:
     """Pull Google Calendar changes for accounts not synced in the last `every_minutes`.
     Each account syncs in its own transaction, so one failure doesn't block the others."""
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         due = await sync_all_due(db, utcnow() - timedelta(minutes=every_minutes))
     synced = 0
     for user_id in due:
         try:
-            async with session_scope() as db:
+            async with session_scope(user_id=user_id) as db:
                 await sync_google_calendar(db, user_id)
             synced += 1
         except AppError as exc:
             logger.warning("Google Calendar sync failed for %s: %s", user_id, exc.message)
-            async with session_scope() as db:
+            async with session_scope(user_id=user_id) as db:
                 await record_sync_error(db, user_id, exc.message)
         except Exception:
             logger.exception("Google Calendar sync crashed for %s", user_id)
-            async with session_scope() as db:
+            async with session_scope(user_id=user_id) as db:
                 await record_sync_error(db, user_id, "Sync failed because of an internal error.")
     return synced
 

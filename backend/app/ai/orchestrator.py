@@ -95,7 +95,7 @@ async def run_turn(
 
 async def _run(user_id: uuid.UUID, conversation_id: uuid.UUID, text: str) -> AsyncIterator[Event]:
     settings = get_settings()
-    async with session_scope() as db:
+    async with session_scope(user_id=user_id) as db:
         try:
             provider = await get_user_provider(db, user_id)  # the user's own model or the server's
         except (ProviderError, AppError) as exc:

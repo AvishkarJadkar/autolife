@@ -216,7 +216,7 @@ async def access_token(db: AsyncSession, account: ConnectedAccount) -> str:
 async def _mark_reauth(account_id: uuid.UUID, message: str) -> None:
     """Persist in its own transaction: the caller's transaction is about to roll back."""
     logger.warning("Google account %s needs reconnecting: %s", account_id, message)
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         await db.execute(
             update(ConnectedAccount)
             .where(ConnectedAccount.id == account_id)

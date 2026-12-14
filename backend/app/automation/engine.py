@@ -152,7 +152,7 @@ async def answer_questions(db: AsyncSession, run: AutomationRun, answers: list[s
 
 
 async def claim_next() -> uuid.UUID | None:
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         run = (
             await db.execute(
                 select(AutomationRun)
@@ -222,7 +222,7 @@ async def _context(db: AsyncSession, run: AutomationRun) -> RunContext:
 async def _advance(run_id: uuid.UUID, out: list[tuple[uuid.UUID, NotificationOut]]) -> bool:
     """Do one unit of work on a running run. Returns False when the run stops for now."""
     # 1) Look at the current step; finish, or resume after approvals, or mark it running.
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         run = await _load(db, run_id, lock=True)
         if run.status != "running":
             return False
@@ -238,11 +238,13 @@ async def _advance(run_id: uuid.UUID, out: list[tuple[uuid.UUID, NotificationOut
         row.started_at = utcnow()
         run.locked_at = utcnow()
         index, attempt = run.current_step, row.attempts
+        owner = run.user_id
     step = wf.steps[index]
 
-    # 2) Run it, and store the result in the same transaction as its side effects.
+    # 2) Run it, and store the result in the same transaction as its side effects. The step
+    #    (and any AI tool call in it) runs as the run's owner: row-level security applies.
     try:
-        async with session_scope() as db:
+        async with session_scope(user_id=owner) as db:
             run = await _load(db, run_id, lock=False)
             rc = await _context(db, run)
             rc.final_attempt = attempt > step.retries
@@ -284,7 +286,7 @@ async def _advance(run_id: uuid.UUID, out: list[tuple[uuid.UUID, NotificationOut
         else:
             logger.warning("automation step %s/%s failed: %s", run_id, step.key, exc.message)
         retry = transient and attempt <= step.retries
-        async with session_scope() as db:
+        async with session_scope(system=True) as db:
             run = await _load(db, run_id, lock=True)
             if run.status != "running":
                 return False
@@ -424,7 +426,7 @@ async def schedule_due() -> int:
     """Start runs for workflows whose scheduled time has come, then set their next time.
     After downtime a missed schedule runs once, not once per missed slot."""
     started = 0
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         now = utcnow()
         due = (
             (
@@ -466,7 +468,7 @@ async def schedule_due() -> int:
 
 async def recover() -> None:
     """Re-queue runs whose worker died mid-step, and wake runs whose proposals all expired."""
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         now = utcnow()
         stale = (
             (

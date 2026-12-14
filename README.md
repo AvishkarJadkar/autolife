@@ -64,10 +64,10 @@ real data, but never takes a consequential action without your approval.
 | **Goals & Habits** | Goals with milestones and linked tasks, progress computed from both; daily and weekly habits with streaks and history; **Plan with AI** for any goal. |
 | **Memory** | What the assistant knows about you (people, preferences, projects, dates): searchable, editable and deletable. |
 | **Automations** | Built-in multi-step workflows with schedules, live step-by-step progress, approvals, questions and a run history. |
-| **Settings** | Profile, timezone and working hours, appearance (light and dark), notifications, AI model, per-action permissions, connected apps, full activity log, sessions and security, conversation retention, account deletion. |
+| **Settings** | Profile, timezone and working hours, appearance (light and dark), notifications, AI model, per-action permissions, connected apps, full activity log, sessions and security, conversation retention, data download and account deletion. |
 
 Also included: a global command menu (**Ctrl/⌘ + K**), in-app and browser notifications pushed
-live over Server-Sent Events, a collapsible sidebar and guided onboarding (connecting Google is
+live over Server-Sent Events, email notifications (when SMTP is configured), a collapsible sidebar and guided onboarding (connecting Google is
 optional).
 
 ## Architecture
@@ -419,6 +419,16 @@ did, filterable by area and by who did it.
   unknown emails.
 - **Authorisation:** every personal table carries `user_id` with `ON DELETE CASCADE`; repositories
   always filter by it. AI tool calls go through the same services and checks as the UI.
+- **Row-level security:** Postgres enforces the same isolation on its own. Every signed-in
+  request, every assistant turn and every automation step runs as the limited role
+  `autolife_app` for that one user, so even a query that forgot its `user_id` filter sees and
+  changes only that user's rows, and a query with no user sees nothing. Only sign-up, sign-in,
+  the session lookup, confirmation links and the worker's queue scans run as the owner. This
+  protects against bugs in the app; it isn't a defence against SQL injection, which the ORM's
+  bound parameters handle. Details in `backend/app/db/rls.py`.
+- **Data export:** Settings → Account → Download my data gives a ZIP of everything stored about
+  you (JSON per table, the journal as Markdown). It never includes password hashes, session or
+  OAuth tokens or encrypted keys.
 - **Approvals:** consequential actions never run without your explicit approval, and approved
   payloads are validated again before they run.
 - **Secrets:** Google tokens and users' AI keys are encrypted with Fernet (key rotation supported)
@@ -453,7 +463,15 @@ uv run ruff check . && uv run ruff format --check .
 # Frontend
 cd frontend
 npm run typecheck && npm run lint && npm run build
+
+# End-to-end browser tests (app running on :3000 with its backend)
+npx playwright install chromium   # once
+npm run test:e2e
 ```
+
+The browser suite (Playwright) signs up throwaway users and covers sign-up, onboarding and
+sign-in, tasks, permissions, the data download, an accessibility scan (axe, WCAG 2.1 AA) of every
+page and phone-width layouts. Point it elsewhere with `E2E_BASE_URL`.
 
 The backend suite runs against real PostgreSQL and Redis. It uses an in-process fake of Google's
 APIs (`tests/fake_google.py`) and a scripted LLM (`tests/fake_llm.py`), so it needs no
@@ -467,6 +485,9 @@ uv run alembic revision --autogenerate -m "describe the change"   # after editin
 uv run alembic upgrade head
 uv run alembic check                                              # fails if models and migrations drift
 ```
+
+A migration that creates a table must also give it a row-level security policy (see
+`backend/app/db/rls.py`); `tests/test_rls.py` fails otherwise.
 
 ### Regenerating frontend API types
 
@@ -522,7 +543,7 @@ to the stack. Database migrations run before the API and worker start.
 | 3. AI intelligence | Assistant with tool calling and approvals, day planning, weekly review, memory, daily briefing, bring-your-own model | ✅ Done |
 | 4. Google integrations | OAuth, Gmail, two-way Google Calendar sync, approval-gated sending | ✅ Done, verified against real Google |
 | 5. Automation | Workflow engine, schedules, approval and question gates, run history, four built-in workflows, per-action permissions and the activity log | ✅ Done |
-| 6. Polish | Accessibility, performance, Postgres row-level security, data export, end-to-end tests, deployment guides | Planned |
+| 6. Polish | Data export, phone layouts, accessibility fixes, end-to-end and accessibility tests, Docker deployment, email notifications, Postgres row-level security | ✅ Done |
 
 See [`docs/PLAN.md`](docs/PLAN.md) for details.
 

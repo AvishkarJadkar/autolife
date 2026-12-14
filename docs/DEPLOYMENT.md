@@ -8,7 +8,7 @@ Autolife ships as two container images plus Postgres and Redis:
 | **api** | `backend/Dockerfile` | `uvicorn app.main:app` (default) | FastAPI. Not exposed publicly, only the web server reaches it. |
 | **worker** | `backend/Dockerfile` | `python -m app.worker` | Reminders, automations, Google Calendar sync, notifications. Run at least one. |
 | **migrate** | `backend/Dockerfile` | `alembic upgrade head` | One-off on every deploy, before the API and worker start. |
-| Postgres 16 | `pgvector/pgvector:pg16` |  | Migrations create the `vector` and `citext` extensions. |
+| Postgres 16 | `pgvector/pgvector:pg16` |  | Migrations create the `vector` and `citext` extensions and the row-level security role `autolife_app`. |
 | Redis 7 |  |  | Rate limits and live-update fan-out. |
 
 ```
@@ -91,11 +91,14 @@ available, as on AWS RDS, Cloud SQL, Azure, Neon, Supabase) and managed Redis 7.
    (add `?ssl=require` for managed databases), `REDIS_URL=rediss://…`, and
    `TRUSTED_PROXIES` covering the web containers and your load balancer. Every other setting is
    documented in [`.env.example`](../.env.example).
-3. **Each release:** run the image with `alembic upgrade head` as a one-off job; when it
+3. **Database user:** `DATABASE_URL` must be the user that owns the schema and is allowed to
+   create roles (managed services' main user is). The first migration run creates
+   `autolife_app`, a role that can't sign in, which the app switches to for row-level security.
+4. **Each release:** run the image with `alembic upgrade head` as a one-off job; when it
    succeeds, roll out api, worker and web.
-4. **Expose only web** behind your load balancer's HTTPS. Keep api private.
-5. **Health checks:** api `GET /api/v1/health` (checks Postgres and Redis); web `GET /login`.
-6. **Streaming:** assistant replies and live updates are long-lived streaming responses. Set the
+5. **Expose only web** behind your load balancer's HTTPS. Keep api private.
+6. **Health checks:** api `GET /api/v1/health` (checks Postgres and Redis); web `GET /login`.
+7. **Streaming:** assistant replies and live updates are long-lived streaming responses. Set the
    load balancer's idle timeout to at least 10 minutes and turn off response buffering.
 
 ## Google sign-in for Gmail and Calendar (optional)
