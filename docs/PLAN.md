@@ -136,13 +136,18 @@ Each stage ends with: app runs, tests pass, manual browser check, docs updated. 
 - **Exit:** "Remind me to pay electricity bill on the 15th" creates a real reminder; "plan my day" produces a plan from real data; tests use a scripted fake provider to verify the loop, policy and failure reporting.
 - **Done.** Built as planned, except journal summaries and automatic memory extraction from every conversation. The assistant can search the journal and write reflections on request, and it suggests memories (which you confirm) instead of saving them silently. Verified live against Ollama (`qwen3.5:4b`). The Claude adapter is unit-tested but not yet run against the live API.
 
-### Stage 4 — Google integrations — **Built (untested against real Google; needs OAuth credentials)**
+### Stage 4 — Google integrations — **Done (verified against real Google)**
 - Google OAuth (connect/disconnect, scopes per feature, encrypted tokens, refresh).
 - Gmail: inbox list, search, thread view + AI summary, "needs reply" detection, draft, send-after-approval, email → task, follow-up reminders.
 - Google Calendar: two-way sync (incremental sync tokens), conflicts surfaced, external edits only via approval.
 - **Exit:** works against real Google APIs **once credentials are provided**; until then, UI shows "requires setup" and docs describe the Google Cloud console steps. No simulated success.
 
-### Stage 5 — Automation engine
+### Stage 5 — Automation engine — **In progress**
+- Done: engine (`backend/app/automation/`) with per-step status, retries, approval gates that pause and resume, cancel, weekly schedules in the user's timezone, crash recovery; Weekly Review, Daily Planning and Email Follow-up; Automations page with live run detail and history.
+- Done: Goal Planning (questions gate, milestones + tasks, recurring focus sessions).
+- Next: permissions page (per-tool autonomy, revocation, activity log viewer); event triggers.
+
+Original scope:
 - Workflow definitions (trigger: manual / schedule / event; steps: tool calls + LLM steps + approval gates), runs with per-step status, retries, history.
 - Built-ins: Daily Planning, Email Follow-up, Goal Planning, Weekly Review.
 - Permissions page: per-tool autonomy and revocation; activity log viewer.

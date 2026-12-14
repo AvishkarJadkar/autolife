@@ -167,6 +167,22 @@ events and applying a day plan always need approval.
 | POST | `/approvals/{id}/reject` | — | Nothing is changed. |
 
 Both decisions are added to the conversation as an app event, so the assistant knows the outcome.
+An approval created by an automation run has `automation_run_id` set; deciding the last pending one
+resumes that run.
+
+## Automations
+
+`kind` is `weekly_review`, `daily_planning`, `email_followup` or `goal_planning` (on demand only: `schedulable` is false and it needs `{"goal_id"}`).
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/automations` | — | The built-in workflows with their schedule, next run, last run and `blocked_reason` (e.g. Gmail not connected). Schedules are off until turned on. |
+| PATCH | `/automations/{kind}` | `{enabled?, schedule?: {weekdays: [0-6, Monday = 0], time: "HH:MM"}}` | Turn the schedule on or off, or change it. Times are in the user's timezone. |
+| POST | `/automations/{kind}/run` | `{goal_id}` for `goal_planning`, otherwise nothing | `202`: queues a run, returned as in `GET /automations/runs/{id}`. `409 automation_active` if one is already in progress; `400 automation_blocked` if it can't run (reason in the message). Rate-limited to 20 per hour. |
+| GET | `/automations/runs` | `kind?`, `limit?` (≤ 100) | Recent runs, newest first. |
+| GET | `/automations/runs/{id}` | — | A run with its steps (`pending`, `running`, `waiting`, `succeeded`, `failed`, `skipped`), Markdown `report`, and the approvals it created. Run `status`: `queued`, `running`, `waiting` (for approvals), `succeeded`, `failed`, `cancelled`. |
+| POST | `/automations/runs/{id}/answer` | `{answers: [string], skip?: bool}` | For a run with `waiting_for: "input"`: answers in the order of `questions` (blank = no answer), or `skip: true`. The run continues. `409` if it isn't waiting for answers. |
+| POST | `/automations/runs/{id}/cancel` | — | Stops the run; its pending approvals are withdrawn (status `expired`). `409` if it has already finished. |
 
 ## Memory
 

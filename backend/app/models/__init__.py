@@ -4,6 +4,7 @@ from app.models.activity import ActivityLog
 from app.models.ai_settings import UserAISettings
 from app.models.assistant import ActionApproval, Conversation, Memory, Message, ToolExecution
 from app.models.auth import Session
+from app.models.automation import AutomationRun, AutomationRunStep, AutomationWorkflow
 from app.models.calendar import CalendarEvent
 from app.models.goals import Goal, Habit, HabitLog, Milestone
 from app.models.integrations import ConnectedAccount, OAuthCredential
@@ -13,6 +14,9 @@ from app.models.tasks import Subtask, Task
 from app.models.user import User, UserPreferences, UserProfile
 
 __all__ = [
+    "AutomationRun",
+    "AutomationRunStep",
+    "AutomationWorkflow",
     "UserAISettings",
     "ActionApproval",
     "ActivityLog",

@@ -49,9 +49,18 @@ class UserService:
         end = changes.get("work_end", profile.work_end)
         if start and end and start >= end:
             raise AppError("Working hours must end after they start", code="invalid_hours")
+        tz_changed = "timezone" in changes and changes["timezone"] != profile.timezone
         for key, value in changes.items():
             setattr(profile, key, value)
         await self.db.flush()
+        if tz_changed:
+            # Scheduled automations run at local times: move them to the new zone.
+            from app.services.automation import AutomationService
+            from app.services.context import UserContext
+
+            await AutomationService(
+                self.db, UserContext(user.id, profile.timezone)
+            ).reschedule_all()
         if changes:
             await self.activity.add(
                 user_id=user.id, action="profile.updated", data={"fields": sorted(changes)}

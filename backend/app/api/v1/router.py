@@ -4,6 +4,7 @@ from app.api.v1 import (
     ai_settings,
     assistant,
     auth,
+    automations,
     calendar,
     email,
     goals,
@@ -34,3 +35,4 @@ api_router.include_router(assistant.router)
 api_router.include_router(memory.router)
 api_router.include_router(integrations.router)
 api_router.include_router(email.router)
+api_router.include_router(automations.router)

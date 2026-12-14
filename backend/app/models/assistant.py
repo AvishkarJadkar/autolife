@@ -116,6 +116,10 @@ class ActionApproval(UUIDPrimaryKey, UserOwned, Timestamps, Base):
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="SET NULL")
     )
+    # Set when an automation run proposed this action; the run waits for the decision.
+    automation_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("automation_runs.id", ondelete="SET NULL"), index=True
+    )
     tool_name: Mapped[str] = mapped_column(String(64), nullable=False)
     risk: Mapped[str] = mapped_column(String(16), nullable=False)
     title: Mapped[str] = mapped_column(String(300), nullable=False)

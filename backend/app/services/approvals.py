@@ -130,6 +130,12 @@ class ApprovalService:
         return approval
 
     async def _note(self, approval: ActionApproval, text: str) -> None:
+        if approval.automation_run_id is not None:
+            # The run that proposed this waits for decisions; resume it once none is pending.
+            from app.automation.engine import approval_decided
+
+            await self.db.flush()
+            await approval_decided(self.db, approval.automation_run_id)
         if approval.conversation_id is None:
             return
         convs = ConversationService(self.db, self.ctx)

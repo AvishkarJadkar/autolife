@@ -2,9 +2,10 @@
 
 Polls for due reminders every POLL_SECONDS, pulls Google Calendar changes for connected
 accounts every GOOGLE_CALENDAR_SYNC_MINUTES and, hourly, deletes conversations past the
-user's retention period. Several workers can run at once: rows are
-claimed with SKIP LOCKED. Reminders live in Postgres, so nothing is lost if the worker
-restarts; late reminders fire once on startup and are marked late.
+user's retention period. It also runs automations: starts scheduled workflows, executes
+queued runs step by step and recovers runs whose worker died. Several workers can run at
+once: rows are claimed with SKIP LOCKED. Reminders live in Postgres, so nothing is lost if
+the worker restarts; late reminders fire once on startup and are marked late.
 """
 
 import asyncio
@@ -12,6 +13,7 @@ import logging
 import signal
 from datetime import timedelta
 
+from app.automation import engine as automations
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging
@@ -26,6 +28,22 @@ from app.services.reminders import dispatch_due_reminders
 logger = logging.getLogger("app.worker")
 HOUSEKEEPING_SECONDS = 3600
 CALENDAR_CHECK_SECONDS = 30
+AUTOMATION_SCHEDULE_SECONDS = 30
+AUTOMATION_POLL_SECONDS = 2.0  # queued runs start within ~2 s (cheap indexed query)
+
+
+async def run_automations(stop: asyncio.Event) -> None:
+    """Executes queued automation runs. Separate from the main loop so a slow AI step
+    never delays reminders, and manual runs start almost immediately."""
+    while not stop.is_set():
+        try:
+            await automations.run_pending()
+        except Exception:
+            logger.exception("automation runs failed; retrying shortly")
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=AUTOMATION_POLL_SECONDS)
+        except TimeoutError:
+            pass
 
 
 async def tick() -> int:
@@ -82,12 +100,21 @@ async def run() -> None:
     logger.info("worker started (poll every %ss)", settings.worker_poll_seconds)
     last_housekeeping = 0.0
     last_calendar = 0.0
+    last_schedule = 0.0
+    runner = asyncio.create_task(run_automations(stop))
     try:
         while not stop.is_set():
             try:
                 await tick()
             except Exception:
                 logger.exception("reminder dispatch failed; retrying next tick")
+            if loop.time() - last_schedule >= AUTOMATION_SCHEDULE_SECONDS:
+                last_schedule = loop.time()
+                try:
+                    await automations.recover()
+                    await automations.schedule_due()
+                except Exception:
+                    logger.exception("automation scheduling failed; retrying shortly")
             if settings.google_configured and (
                 loop.time() - last_calendar >= CALENDAR_CHECK_SECONDS
             ):
@@ -107,6 +134,12 @@ async def run() -> None:
             except TimeoutError:
                 pass
     finally:
+        stop.set()
+        runner.cancel()
+        try:
+            await runner
+        except asyncio.CancelledError:
+            pass
         await dispose_engine()
         await close_redis()
         logger.info("worker stopped")

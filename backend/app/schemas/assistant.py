@@ -17,6 +17,7 @@ class AssistantStatus(BaseModel):
 class ApprovalOut(APIModel):
     id: uuid.UUID
     conversation_id: uuid.UUID | None
+    automation_run_id: uuid.UUID | None = None
     tool_name: str
     risk: str
     title: str

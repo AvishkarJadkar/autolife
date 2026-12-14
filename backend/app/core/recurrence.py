@@ -42,7 +42,8 @@ def normalize_rule(rule: str | None) -> str | None:
         raise RecurrenceError("Use either UNTIL or COUNT, not both")
     normalized = ";".join(f"{k}={v}" for k, v in parts.items())
     try:
-        parsed = rrulestr(normalized, dtstart=datetime(2000, 1, 1))
+        # ignoretz like _rule(): an UNTIL with a Z suffix is valid and is read as local time.
+        parsed = rrulestr(normalized, dtstart=datetime(2000, 1, 1), ignoretz=True)
     except (ValueError, TypeError) as exc:
         raise RecurrenceError(f"Invalid recurrence rule: {exc}") from exc
     if not isinstance(parsed, rrule) or parsed._freq not in ALLOWED_FREQS:
