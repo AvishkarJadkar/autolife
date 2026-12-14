@@ -171,10 +171,11 @@ function WorkflowCard({ wf, onOpenRun }: { wf: AutomationWorkflow; onOpenRun: (i
         <div className="bg-background text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg border">
           <Icon className="size-4" />
         </div>
-        <div className="grid min-w-0 flex-1 gap-1">
+        <div className="order-last grid w-full min-w-0 gap-1 sm:order-none sm:w-auto sm:flex-1">
           <h3 className="font-medium">{wf.name}</h3>
           <p className="text-muted-foreground text-sm">{wf.description}</p>
         </div>
+        <div className="ml-auto sm:ml-0">
         {wf.input_key === "goal_id" ? (
           <GoalPicker wf={wf} onStarted={onOpenRun} />
         ) : (
@@ -199,9 +200,10 @@ function WorkflowCard({ wf, onOpenRun }: { wf: AutomationWorkflow; onOpenRun: (i
             )}
           </Button>
         )}
+        </div>
       </div>
 
-      <ol className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-13 text-xs">
+      <ol className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs sm:pl-13">
         {wf.steps.map((s, i) => (
           <li key={s} className="flex items-center gap-1.5">
             {i > 0 && <ChevronRight className="size-3 opacity-50" />}
@@ -211,7 +213,7 @@ function WorkflowCard({ wf, onOpenRun }: { wf: AutomationWorkflow; onOpenRun: (i
       </ol>
 
       {wf.blocked_reason && (
-        <p className="ml-13 flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+        <p className="flex items-start gap-1.5 text-xs text-amber-700 sm:ml-13 dark:text-amber-400">
           <CircleAlert className="mt-px size-3.5 shrink-0" />
           <span>
             {wf.blocked_reason}{" "}
@@ -231,7 +233,7 @@ function WorkflowCard({ wf, onOpenRun }: { wf: AutomationWorkflow; onOpenRun: (i
         </p>
       )}
 
-      <div className="ml-13 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-4 text-sm">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-4 text-sm sm:ml-13">
         {wf.schedulable ? (
           <>
             <label className="flex items-center gap-2">

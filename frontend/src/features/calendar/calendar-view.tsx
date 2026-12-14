@@ -1,5 +1,6 @@
 "use client";
 
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { ChevronLeft, ChevronRight, Clock, Plus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -34,7 +35,8 @@ export function CalendarView() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const mode = (MODES.find((m) => m === params.get("view")) ?? "week") as Mode;
+  const isPhone = useMediaQuery("(max-width: 639px)");
+  const mode = (MODES.find((m) => m === params.get("view")) ?? (isPhone ? "day" : "week")) as Mode;
   const anchor = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : today;
   const linkedEvent = params.get("event");
   const [dialog, setDialog] = useState<EventDialogState>(null);

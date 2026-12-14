@@ -37,7 +37,7 @@ export function SettingRow({
   htmlFor?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-6">
+    <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <label htmlFor={htmlFor} className="grid gap-0.5">
         <span className="text-sm font-medium">{title}</span>
         {description && <span className="text-muted-foreground text-xs">{description}</span>}
