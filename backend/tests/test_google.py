@@ -14,7 +14,7 @@ from app.core.config import get_settings
 from app.db.session import session_scope
 from app.integrations.google.http import set_transport
 from app.models import CalendarEvent, ConnectedAccount, OAuthCredential
-from tests.conftest import make_client, signup
+from tests.conftest import PASSWORD, make_client, signup
 from tests.fake_google import CAL, GMAIL, GMAIL_MODIFY, GMAIL_SEND, FakeGoogle, gmail_message
 from tests.fake_llm import ScriptedProvider, Turn, parse_sse
 
@@ -217,6 +217,29 @@ async def test_inbox_and_needs_reply(authed, google):
 
     r = await authed.get(f"{API}/email/threads", params={"view": "needs_reply"})
     assert [i["id"] for i in r.json()["items"]] == ["t1"]
+
+
+async def test_inbox_only_refetches_changed_threads(authed, google):
+    seed_mail(google)
+    await connect(authed, google, ["gmail"])
+
+    def thread_gets() -> list[str]:
+        return [c for c in google.calls if "/threads/" in c and not c.endswith("/modify")]
+
+    first = (await authed.get(f"{API}/email/threads")).json()["items"]
+    assert len(thread_gets()) == 4
+    google.calls.clear()
+    again = (await authed.get(f"{API}/email/threads")).json()["items"]
+    assert again == first and thread_gets() == []  # all served from the cache
+
+    # Reading a thread in Gmail changes its historyId: only that one is fetched again.
+    assert (
+        await authed.post(f"{API}/email/threads/t1/read", json={"unread": False})
+    ).status_code == 200
+    google.calls.clear()
+    items = {i["id"]: i for i in (await authed.get(f"{API}/email/threads")).json()["items"]}
+    assert [c.rsplit("/", 1)[-1] for c in thread_gets()] == ["t1"]
+    assert items["t1"]["unread"] is False
 
 
 async def test_thread_is_plain_text(authed, google):
@@ -622,3 +645,18 @@ async def test_older_readonly_grant_still_works_without_read_sync(authed, google
     r = await authed.post(f"{API}/email/threads/t1/read", json={})
     assert r.json() == {"unread": False, "synced_to_gmail": False}
     assert "UNREAD" in google.threads["t1"][0]["labelIds"]  # Gmail untouched
+
+
+async def test_deleting_account_revokes_google_and_drops_cached_mail(authed, google):
+    from app.core.redis import get_redis
+
+    seed_mail(google)
+    await connect(authed, google, ["gmail"])
+    await authed.get(f"{API}/email/threads")
+    assert [k async for k in get_redis().scan_iter(match="gmail:meta:*")]
+    r = await authed.request(
+        "DELETE", f"{API}/me", json={"password": PASSWORD, "confirm": "DELETE"}
+    )
+    assert r.status_code in (200, 204), r.text
+    assert google.revoked  # AutoLife no longer listed under the user's Google connections
+    assert [k async for k in get_redis().scan_iter(match="gmail:meta:*")] == []

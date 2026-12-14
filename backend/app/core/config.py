@@ -23,7 +23,11 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     secret_key: str = Field(min_length=16)
+    # Send cookies only over HTTPS. Always on in production (see effective_cookie_secure).
     cookie_secure: bool = False
+    # Proxies allowed to set X-Forwarded-For (comma-separated IPs/CIDRs): the Next.js server and,
+    # in production, your load balancer. Everyone else's header is ignored.
+    trusted_proxies: str = "127.0.0.1,::1"
     session_ttl_days: int = 30
 
     database_url: str = "postgresql+asyncpg://autolife:autolife@localhost:5432/autolife"
@@ -96,6 +100,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def effective_cookie_secure(self) -> bool:
+        return self.cookie_secure or self.is_production
 
 
 @lru_cache

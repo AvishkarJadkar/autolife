@@ -70,6 +70,49 @@ def _addr(a) -> EmailAddressOut:  # noqa: ANN001
     return EmailAddressOut(name=a.name, email=a.email)
 
 
+META_CACHE_TTL = 3 * 24 * 3600
+
+
+class ThreadMetadataCache:
+    """Gmail thread metadata in Redis, keyed by the thread's historyId.
+
+    Gmail bumps a thread's historyId on any change (new message, label such as read/unread), so
+    a cached entry is never stale: a changed thread simply misses and is fetched again. Keys are
+    per connected account. Redis failures are logged and fall back to fetching from Gmail.
+    """
+
+    def __init__(self, account_id: str):
+        self.prefix = f"gmail:meta:{account_id}:"
+        self.history: dict[str, str] = {}
+
+    async def get_many(self, ids: list[tuple[str, str]]) -> dict[str, dict]:
+        keyed = [(tid, h) for tid, h in ids if h]
+        self.history = dict(keyed)
+        if not keyed:
+            return {}
+        try:
+            values = await get_redis().mget([f"{self.prefix}{tid}:{h}" for tid, h in keyed])
+        except RedisError as exc:
+            logger.error("email metadata cache unavailable: %s", exc)
+            return {}
+        out: dict[str, dict] = {}
+        for (tid, _h), raw in zip(keyed, values, strict=True):
+            if raw:
+                out[tid] = json.loads(raw)
+        return out
+
+    async def put_many(self, raw: dict[str, dict]) -> None:
+        try:
+            async with get_redis().pipeline(transaction=False) as pipe:
+                for tid, data in raw.items():
+                    h = self.history.get(tid) or str(data.get("historyId", ""))
+                    if h:
+                        pipe.set(f"{self.prefix}{tid}:{h}", json.dumps(data), ex=META_CACHE_TTL)
+                await pipe.execute()
+        except RedisError as exc:
+            logger.error("email metadata cache write failed: %s", exc)
+
+
 class EmailService:
     def __init__(self, db: AsyncSession, ctx: UserContext):
         self.db = db
@@ -113,7 +156,8 @@ class EmailService:
             ids, next_token = await gmail.list_thread_ids(
                 query=query, label=label, limit=limit, page_token=page_token
             )
-            threads = [t for t in await gmail.get_threads(ids) if t.messages]
+            cache = ThreadMetadataCache(str(account.id))
+            threads = [t for t in await gmail.get_threads(ids, cache) if t.messages]
         items = [self._summary(t, account.email) for t in threads]
         if view == "needs_reply":
             items = [i for i in items if i.needs_reply]

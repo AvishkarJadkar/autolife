@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import uuid
+import zlib
 from dataclasses import dataclass, field
 from email import message_from_bytes, policy
 from typing import Any
@@ -216,6 +217,11 @@ class FakeGoogle:
             )
         return httpx.Response(400, json={"error": "unsupported_grant_type"})
 
+    def _history(self, tid: str) -> str:
+        """Like Gmail's historyId: changes whenever the thread's messages or labels change."""
+        state = [(m["id"], sorted(m["labelIds"])) for m in self.threads[tid]]
+        return str(zlib.crc32(json.dumps(state).encode()))
+
     # ── Gmail ─────────────────────────────────────────────────
     def _gmail(self, request: httpx.Request, scopes: list[str]) -> httpx.Response:
         path = request.url.path.removeprefix("/gmail/v1/users/me")
@@ -229,7 +235,9 @@ class FakeGoogle:
             ]
             if "in:inbox" in (params.get("q") or ""):
                 ids = [t for t in ids if any("INBOX" in m["labelIds"] for m in self.threads[t])]
-            return httpx.Response(200, json={"threads": [{"id": t} for t in ids]})
+            return httpx.Response(
+                200, json={"threads": [{"id": t, "historyId": self._history(t)} for t in ids]}
+            )
         if request.method == "POST" and path.endswith("/modify"):
             if GMAIL_MODIFY not in scopes:
                 return _insufficient()
@@ -257,7 +265,9 @@ class FakeGoogle:
                     }
                     for m in msgs
                 ]
-            return httpx.Response(200, json={"id": tid, "historyId": "1", "messages": msgs})
+            return httpx.Response(
+                200, json={"id": tid, "historyId": self._history(tid), "messages": msgs}
+            )
         if request.method == "GET" and path.startswith("/messages/"):
             parts = path.split("/")
             msg = next(

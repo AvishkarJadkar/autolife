@@ -13,7 +13,6 @@ Security:
 """
 
 import asyncio
-import ipaddress
 import logging
 import socket
 import time
@@ -38,6 +37,7 @@ from app.ai.types import ChatMessage, ProviderError, ProviderNotConfigured, Turn
 from app.core.config import Settings, get_settings
 from app.core.crypto import decrypt, encrypt
 from app.core.errors import AppError
+from app.core.netguard import is_blocked_ip
 from app.models import UserAISettings
 from app.schemas.ai_settings import (
     AIModelIn,
@@ -66,17 +66,6 @@ def private_urls_allowed(settings: Settings | None = None) -> bool:
     return not s.is_production  # local development: Ollama on localhost is the common case
 
 
-def _blocked(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    return (
-        ip.is_private
-        or ip.is_loopback
-        or ip.is_link_local
-        or ip.is_reserved
-        or ip.is_multicast
-        or ip.is_unspecified
-    )
-
-
 async def check_model_url(url: str, settings: Settings | None = None) -> str:
     """Returns the normalised base URL or raises UnsafeModelURL."""
     parts = urlsplit(url.strip())
@@ -96,7 +85,7 @@ async def check_model_url(url: str, settings: Settings | None = None) -> str:
         except OSError as exc:
             raise UnsafeModelURL(f"Couldn't find the server {parts.hostname}.") from exc
         for info in infos:
-            if _blocked(ipaddress.ip_address(info[4][0])):
+            if is_blocked_ip(str(info[4][0])):
                 raise UnsafeModelURL(
                     "That address is on a private network, which this server can't reach. "
                     "Use a public https address (for Ollama on your computer, a tunnel such as "
@@ -126,6 +115,7 @@ async def _user_config(row: UserAISettings) -> ModelConfig:
         api_key=decrypt(row.api_key_enc) if row.api_key_enc else None,
         base_url=base,
         reasoning_effort="none" if row.disable_thinking and row.provider != "anthropic" else None,
+        public_only=not private_urls_allowed(),
     )
 
 
@@ -214,6 +204,7 @@ async def _validated(
         api_key=key,
         base_url=OFFICIAL_BASE_URLS.get(data.provider) or base_url,
         reasoning_effort="none" if data.disable_thinking and data.provider != "anthropic" else None,
+        public_only=not private_urls_allowed(),
     )
     return config, new_key
 

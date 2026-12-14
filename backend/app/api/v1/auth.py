@@ -22,7 +22,7 @@ def _set_session_cookie(response: Response, token: str, settings: Settings) -> N
         token,
         max_age=settings.session_ttl_days * 24 * 3600,
         httponly=True,
-        secure=settings.cookie_secure,
+        secure=settings.effective_cookie_secure,
         samesite="lax",
         path="/",
     )

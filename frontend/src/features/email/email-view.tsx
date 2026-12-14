@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState, ErrorState } from "@/components/common/empty-state";
 import { Page, PageHeader } from "@/components/common/page";
@@ -45,7 +45,7 @@ import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import type { EmailMessage, GoogleFeature, EmailView as View, ThreadDetail, ThreadSummary } from "@/types";
 import { EmailFrame } from "./email-frame";
-import { useEmailToTask, useIsUnread, useSendEmail, useSetUnread, useSummarizeThread, useThread, useThreads } from "./api";
+import { useEmailToTask, useIsUnread, usePrefetchThread, useSendEmail, useSetUnread, useSummarizeThread, useThread, useThreads } from "./api";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "inbox", label: "Inbox" },
@@ -303,11 +303,25 @@ function ThreadRow({ thread, active, onClick }: { thread: ThreadSummary; active:
   const user = useCurrentUser();
   const tz = user.profile.timezone;
   const names = thread.participants.map((p) => p.name || p.email.split("@")[0]).join(", ") || "(no sender)";
+  const prefetch = usePrefetchThread();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Load the thread once the pointer rests on it briefly (not for every row it passes over).
+  const warm = () => {
+    if (timer.current) return;
+    timer.current = setTimeout(() => void prefetch(thread.id), 120);
+  };
+  const cool = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
   return (
     <li>
       <button
         type="button"
         onClick={onClick}
+        onPointerEnter={warm}
+        onPointerLeave={cool}
+        onFocus={() => void prefetch(thread.id)}
         aria-current={active || undefined}
         className={cn(
           "hover:bg-muted/50 grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-0.5 border-l-2 border-transparent px-4 py-3 text-left transition-colors",

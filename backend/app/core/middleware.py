@@ -84,7 +84,7 @@ def set_csrf_cookie(response: Response, token: str, settings: Settings) -> None:
         token,
         max_age=60 * 60 * 24 * 365,
         httponly=False,
-        secure=settings.cookie_secure,
+        secure=settings.effective_cookie_secure,
         samesite="lax",
         path="/",
     )
