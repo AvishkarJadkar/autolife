@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.executor import create_approval, validation_message
+from app.ai.permissions import is_off, off_message
 from app.ai.tools.base import ToolEnv
 from app.ai.tools.catalog import REGISTRY
 from app.core.errors import AppError
@@ -68,6 +69,8 @@ class RunContext:
         """Create a pending approval for `tool_name(args)`, linked to this run. Runs the tool's
         own validation and checks first, so the user only sees actions that can actually run."""
         tool = REGISTRY[tool_name]
+        if await is_off(self.db, self.run.user_id, tool_name):
+            raise AutomationError(off_message(tool))
         try:
             parsed = tool.args.model_validate(args)
         except ValidationError as exc:
@@ -101,6 +104,8 @@ class Workflow:
     steps: tuple[Step, ...]
     default_schedule: dict[str, Any]  # {"weekdays": [...], "time": "HH:MM"}; {} = not schedulable
     needs: tuple[str, ...] = ()  # "ai", "gmail": shown in the UI
+    # Tools the workflow exists to propose: if the user turned one off, it can't run.
+    tools: tuple[str, ...] = ()
     # Runs of a workflow with input (e.g. one goal) may run side by side, one per input value.
     input_key: str | None = None
 

@@ -1,4 +1,4 @@
-import type { components } from "./api.gen";
+import type { components, paths } from "./api.gen";
 
 type Schemas = components["schemas"];
 
@@ -94,3 +94,13 @@ export type SendEmail = Schemas["SendEmailIn"];
 export type AISettings = Schemas["AISettingsOut"];
 export type AIModelInput = Schemas["AIModelIn"];
 export type AITestResult = Schemas["AITestOut"];
+
+export type PermissionMode = Schemas["ToolPermissionOut"]["mode"];
+export type ToolPermission = Schemas["ToolPermissionOut"];
+export type Permissions = Schemas["PermissionsOut"];
+export type PermissionChange = Schemas["PermissionChangeOut"];
+export type ActivityItem = Schemas["ActivityItem"];
+export type ActivityPage = Schemas["ActivityPage"];
+export type ActivityCategory = NonNullable<
+  NonNullable<paths["/api/v1/activity"]["get"]["parameters"]["query"]>["category"]
+>;

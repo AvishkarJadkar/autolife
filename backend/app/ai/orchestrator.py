@@ -21,9 +21,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.ai.executor import execute_tool_call
+from app.ai.permissions import effective_mode, info, load_overrides
 from app.ai.prompts import SYSTEM_PROMPT, context_block
 from app.ai.tools.base import ToolEnv
-from app.ai.tools.catalog import tool_specs
+from app.ai.tools.catalog import TOOLS, tool_specs
 from app.ai.types import ProviderError, TextDelta, ToolResult, TurnComplete
 from app.core.config import get_settings
 from app.core.errors import AppError
@@ -111,6 +112,10 @@ async def _run(user_id: uuid.UUID, conversation_id: uuid.UUID, text: str) -> Asy
         ctx = UserContext(user_id, tz, actor="user")
         assistant_ctx = UserContext(user_id, tz, actor="assistant")
         autonomy = user.preferences.ai_autonomy
+        overrides = await load_overrides(db, user_id)
+        turned_off = sorted(
+            info(t).label for t in TOOLS if effective_mode(t, autonomy, overrides) == "off"
+        )
         convs = ConversationService(db, ctx)
 
         # ── persist the user's message with its context block ─────────────────
@@ -126,6 +131,7 @@ async def _run(user_id: uuid.UUID, conversation_id: uuid.UUID, text: str) -> Asy
             display_name=p.display_name,
             work_hours=hours,
             memories=memories,
+            turned_off=turned_off,
         )
         user_msg = await convs.append(conv, "user", text=text, context=context)
         if conv.title == DEFAULT_TITLE:
@@ -219,7 +225,9 @@ async def _run(user_id: uuid.UUID, conversation_id: uuid.UUID, text: str) -> Asy
                         ToolResult(call.id, "Not executed: your output was cut off.", True)
                     )
                     continue
-                outcome = await execute_tool_call(env, call, autonomy=autonomy, message_id=reply.id)
+                outcome = await execute_tool_call(
+                    env, call, autonomy=autonomy, message_id=reply.id, overrides=overrides
+                )
                 results.append(ToolResult(call.id, outcome.content, outcome.is_error))
                 execution = ToolExecutionOut.model_validate(outcome.execution)
                 execution.link = outcome.link

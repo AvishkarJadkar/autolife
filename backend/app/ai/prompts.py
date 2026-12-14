@@ -73,6 +73,7 @@ def context_block(
     display_name: str,
     work_hours: str | None,
     memories: list[Memory],
+    turned_off: list[str] | None = None,
 ) -> str:
     local = now.astimezone(zone(timezone))
     offset = local.strftime("%z")
@@ -84,5 +85,10 @@ def context_block(
     if memories:
         lines.append("Saved memories that may be relevant (from the user; may be outdated):")
         lines.extend(f"- [{m.kind}] {m.content}" for m in memories)
+    if turned_off:
+        lines.append(
+            "Actions the user turned off in Settings → Permissions (don't try them; offer to "
+            "help another way): " + ", ".join(turned_off)
+        )
     lines.append("</context>")
     return "\n".join(lines)

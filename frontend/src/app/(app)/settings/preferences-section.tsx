@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { toast } from "sonner";
 import { SettingRow, SettingsCard } from "@/components/settings/section";
 import { ThemePicker } from "@/components/settings/theme-picker";
 import { useCurrentUser } from "@/components/shell/user-context";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useUpdatePreferences } from "@/hooks/use-user";
@@ -99,7 +101,7 @@ export function PreferencesSection() {
         />
       </SettingsCard>
 
-      <SettingsCard title="Assistant" description="Controls how much your assistant may do without asking.">
+      <SettingsCard title="Assistant">
         <SettingRow
           title="Daily briefing"
           description="A short summary of your day on the home screen."
@@ -107,19 +109,12 @@ export function PreferencesSection() {
           control={<Switch id="pref-briefing" checked={prefs.daily_briefing} onCheckedChange={(v) => save({ daily_briefing: v })} />}
         />
         <SettingRow
-          title="Autonomy"
-          description="Deleting data, changing existing events and (later) sending email always need your approval."
-          htmlFor="pref-autonomy"
+          title="What the assistant may do"
+          description="Choose per action whether it runs automatically, asks first or is turned off."
           control={
-            <Select value={prefs.ai_autonomy} onValueChange={(v) => save({ ai_autonomy: v as "ask" | "auto_reversible" })}>
-              <SelectTrigger id="pref-autonomy" className="w-56">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ask">Ask before every change</SelectItem>
-                <SelectItem value="auto_reversible">Make reversible changes freely</SelectItem>
-              </SelectContent>
-            </Select>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/settings?tab=permissions">Permissions</Link>
+            </Button>
           }
         />
         <SettingRow

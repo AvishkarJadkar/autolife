@@ -1442,6 +1442,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Permissions */
+        get: operations["get_permissions_api_v1_permissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions/tools/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Tool Permission
+         * @description Set how one assistant action may be used. Turning it off withdraws its pending
+         *     approvals; read-only actions can't be set to ask, consequential ones never to auto.
+         */
+        put: operations["set_tool_permission_api_v1_permissions_tools__name__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Permissions */
+        post: operations["reset_permissions_api_v1_permissions_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Activity */
+        get: operations["activity_api_v1_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1491,6 +1563,33 @@ export interface components {
             /** Latency Ms */
             latency_ms: number;
         };
+        /** ActivityItem */
+        ActivityItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Actor */
+            actor: string;
+            /** Action */
+            action: string;
+            /** Entity Type */
+            entity_type: string | null;
+            /** Entity Id */
+            entity_id: string | null;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Ip Address */
+            ip_address: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ActivityOut */
         ActivityOut: {
             /**
@@ -1515,6 +1614,13 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ActivityPage */
+        ActivityPage: {
+            /** Items */
+            items: components["schemas"]["ActivityItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /**
          * AnswersIn
@@ -2427,6 +2533,24 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PermissionChangeOut */
+        PermissionChangeOut: {
+            tool: components["schemas"]["ToolPermissionOut"];
+            /** Withdrawn */
+            withdrawn: number;
+        };
+        /** PermissionsOut */
+        PermissionsOut: {
+            /**
+             * Autonomy
+             * @enum {string}
+             */
+            autonomy: "ask" | "auto_reversible";
+            /** Groups */
+            groups: string[];
+            /** Tools */
+            tools: components["schemas"]["ToolPermissionOut"][];
+        };
         /** PreferencesOut */
         PreferencesOut: {
             /** Theme */
@@ -3079,6 +3203,46 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ToolPermissionIn */
+        ToolPermissionIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "auto" | "ask" | "off";
+        };
+        /** ToolPermissionOut */
+        ToolPermissionOut: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /** Group */
+            group: string;
+            /**
+             * Risk
+             * @enum {string}
+             */
+            risk: "read" | "reversible" | "consequential";
+            /** Modes */
+            modes: ("auto" | "ask" | "off")[];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "auto" | "ask" | "off";
+            /**
+             * Default Mode
+             * @enum {string}
+             */
+            default_mode: "auto" | "ask" | "off";
+            /** Custom */
+            custom: boolean;
+            /** Pending Approvals */
+            pending_approvals: number;
         };
         /** UserModelOut */
         UserModelOut: {
@@ -6413,6 +6577,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_permissions_api_v1_permissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionsOut"];
+                };
+            };
+        };
+    };
+    set_tool_permission_api_v1_permissions_tools__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolPermissionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_permissions_api_v1_permissions_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionsOut"];
+                };
+            };
+        };
+    };
+    activity_api_v1_activity_get: {
+        parameters: {
+            query?: {
+                category?: ("tasks" | "reminders" | "calendar" | "journal" | "goals" | "memory" | "email" | "approvals" | "automations" | "assistant" | "security" | "settings") | null;
+                actor?: ("user" | "assistant" | "system") | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityPage"];
                 };
             };
             /** @description Validation Error */

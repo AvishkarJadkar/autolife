@@ -15,6 +15,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.ai.permissions import is_off
 from app.ai.types import ProviderError
 from app.automation.base import REGISTRY_WORKFLOWS, AutomationError, RunContext, StepResult
 from app.automation.schedule import next_run
@@ -447,7 +448,13 @@ async def schedule_due() -> int:
             ):
                 wf_row.enabled = False
                 continue
-            if not await has_active_run(db, wf_row.id, ("queued", "running")):
+            # A workflow whose action the user turned off waits until they turn it back on.
+            revoked = [
+                t
+                for t in REGISTRY_WORKFLOWS[wf_row.kind].tools
+                if await is_off(db, wf_row.user_id, t)
+            ]
+            if not revoked and not await has_active_run(db, wf_row.id, ("queued", "running")):
                 await start_run(db, wf_row, "schedule")
                 started += 1
             profile = await db.get(UserProfile, wf_row.user_id)

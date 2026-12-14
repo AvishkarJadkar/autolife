@@ -8,6 +8,8 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.ai.permissions import is_off, off_message
+from app.ai.tools.catalog import REGISTRY
 from app.automation import engine
 from app.automation.base import REGISTRY_WORKFLOWS, Workflow
 from app.automation.llm import ai_available
@@ -74,6 +76,9 @@ class AutomationService:
         return wf, (await self._rows())[kind]
 
     async def blocked_reason(self, wf: Workflow) -> str | None:
+        for name in wf.tools:
+            if await is_off(self.db, self.ctx.user_id, name):
+                return off_message(REGISTRY[name])
         if "ai" in wf.needs and not await ai_available(self.db, self.ctx.user_id):
             return "Needs an AI model. Connect one in Settings → AI model."
         if "gmail" in wf.needs:

@@ -142,10 +142,11 @@ Each stage ends with: app runs, tests pass, manual browser check, docs updated. 
 - Google Calendar: two-way sync (incremental sync tokens), conflicts surfaced, external edits only via approval.
 - **Exit:** works against real Google APIs **once credentials are provided**; until then, UI shows "requires setup" and docs describe the Google Cloud console steps. No simulated success.
 
-### Stage 5 — Automation engine — **In progress**
+### Stage 5 — Automation engine — **Done**
 - Done: engine (`backend/app/automation/`) with per-step status, retries, approval gates that pause and resume, cancel, weekly schedules in the user's timezone, crash recovery; Weekly Review, Daily Planning and Email Follow-up; Automations page with live run detail and history.
 - Done: Goal Planning (questions gate, milestones + tasks, recurring focus sessions).
-- Next: permissions page (per-tool autonomy, revocation, activity log viewer); event triggers.
+- Done: Permissions (Settings → Permissions): per-action Automatic / Ask me / Off within what each risk level allows, revocation that withdraws waiting approvals and blocks automations, connected apps; full activity log with filters (Settings → Activity).
+- Later: event triggers (e.g. "when an email arrives").
 
 Original scope:
 - Workflow definitions (trigger: manual / schedule / event; steps: tool calls + LLM steps + approval gates), runs with per-step status, retries, history.

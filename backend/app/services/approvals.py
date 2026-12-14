@@ -13,6 +13,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.executor import validation_message
+from app.ai.permissions import is_off, off_message
 from app.ai.tools.base import ToolEnv
 from app.ai.tools.catalog import REGISTRY
 from app.core.errors import AppError, ConflictError, NotFoundError
@@ -79,6 +80,8 @@ class ApprovalService:
         try:
             if tool is None:
                 raise AppError("This action is no longer supported.", code="unknown_tool")
+            if await is_off(self.db, self.ctx.user_id, tool.name):
+                raise AppError(off_message(tool), code="tool_disabled")
             args = tool.args.model_validate(approval.payload)
             async with self.db.begin_nested():
                 outcome = await tool.run(env, args)

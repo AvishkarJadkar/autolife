@@ -14,6 +14,7 @@ from app.api.v1 import (
     me,
     memory,
     notifications,
+    permissions,
     reminders,
     tasks,
     today,
@@ -36,3 +37,4 @@ api_router.include_router(memory.router)
 api_router.include_router(integrations.router)
 api_router.include_router(email.router)
 api_router.include_router(automations.router)
+api_router.include_router(permissions.router)
