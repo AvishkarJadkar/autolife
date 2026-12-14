@@ -31,6 +31,7 @@ import { ApiError } from "@/lib/api";
 import { addDays, dateToZoned, diffDays, formatInstant, todayIn, weekdayIndex, zonedToDate } from "@/lib/dates";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
+import { useGoogleFeature } from "@/features/integrations/api";
 import type { CalendarEvent, EventCreate } from "@/types";
 import { checkConflicts, useCreateEvent, useDeleteEvent, useEvent, useExcludeOccurrence, useUpdateEvent } from "./api";
 import { EVENT_COLORS, EVENT_SWATCH, type EventColor } from "./colors";
@@ -167,7 +168,11 @@ function EventForm({
   const updateM = useUpdateEvent();
   const deleteM = useDeleteEvent();
   const excludeM = useExcludeOccurrence();
-  const readOnly = event !== null && event.source !== "local";
+  // Google events are editable (changes go to Google first); other sources stay read-only.
+  const readOnly = event !== null && event.source !== "local" && event.source !== "google";
+  const isGoogle = event?.source === "google";
+  const googleCal = useGoogleFeature("calendar");
+  const [calendar, setCalendar] = useState<"local" | "google">("local");
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
   const setStartDay = (day: string | null) => {
@@ -207,9 +212,11 @@ function EventForm({
       description: d.description.trim() || null,
       remind_minutes_before: d.remind === "none" ? null : Number(d.remind),
       color: d.color,
-    } satisfies EventCreate;
+    };
     try {
-      const res = event ? await updateM.mutateAsync({ id: event.id, body }) : await createM.mutateAsync(body);
+      const res = event
+        ? await updateM.mutateAsync({ id: event.id, body })
+        : await createM.mutateAsync({ ...body, calendar } satisfies EventCreate);
       const clash = res.conflicts.length;
       if (clash) toast.warning(`Saved. Overlaps with ${res.conflicts[0].title}${clash > 1 ? ` and ${clash - 1} more` : ""}.`);
       else toast.success(event ? "Event updated" : "Event added");
@@ -250,6 +257,25 @@ function EventForm({
           {event?.recurrence_rule ? "Changes apply to every occurrence." : `Times in ${tz}.`}
         </DialogDescription>
       </DialogHeader>
+      {isGoogle && (
+        <p className="bg-muted/40 text-muted-foreground -mt-2 rounded-lg border px-3 py-2 text-xs">
+          From your Google Calendar. Changes to the details and time are saved to Google; colour and reminders stay in
+          AutoLife.
+        </p>
+      )}
+      {!event && googleCal.connected && (
+        <Field id="ev-calendar" label="Calendar">
+          <Select value={calendar} onValueChange={(v) => setCalendar(v as "local" | "google")}>
+            <SelectTrigger id="ev-calendar" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="local">AutoLife only</SelectItem>
+              <SelectItem value="google">Google Calendar ({googleCal.account?.email})</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
       <FormError message={formError} />
       <Field id="ev-title" label="Title" error={errors.title}>
         <Input
@@ -371,6 +397,7 @@ function EventForm({
               {event?.recurrence_rule
                 ? "Remove just this occurrence, or every occurrence in the series."
                 : `“${event?.title}” and its reminder will be removed.`}
+              {isGoogle && " It will also be removed from your Google Calendar."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

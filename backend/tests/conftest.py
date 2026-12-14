@@ -6,6 +6,10 @@ from collections.abc import AsyncIterator
 # Tests never talk to a real model: whatever the developer's .env says, the provider is
 # "none" unless a test installs the scripted fake (tests/fake_llm.py).
 os.environ["AI_PROVIDER"] = "none"
+# Never use real Google credentials from .env in tests (the Google tests use a fake Google).
+os.environ["GOOGLE_CLIENT_ID"] = ""
+os.environ["GOOGLE_CLIENT_SECRET"] = ""
+os.environ["TOKEN_ENCRYPTION_KEY"] = ""
 
 import pytest
 from httpx import ASGITransport, AsyncClient

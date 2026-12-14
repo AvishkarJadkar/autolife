@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from app.ai.tools.base import Tool, ToolEnv
+from app.ai.tools.base import ApprovalPreview, Tool, ToolEnv
 from app.ai.tools.catalog import REGISTRY, policy_exempt
 from app.ai.types import ToolCall
 from app.core.errors import AppError
@@ -65,6 +65,28 @@ async def approval_reason(env: ToolEnv, tool: Tool, args: Any, autonomy: str) ->
     ):
         return ASK_REASON
     return None
+
+
+async def create_approval(
+    env: ToolEnv, tool: Tool, args: Any, preview: ApprovalPreview, reason: str
+) -> ActionApproval:
+    """A pending approval for running `tool` with `args`. Nothing happens until it's approved."""
+    approval = ActionApproval(
+        id=uuid.uuid4(),
+        user_id=env.ctx.user_id,
+        conversation_id=env.conversation_id,
+        tool_name=tool.name,
+        risk=tool.risk,
+        title=preview.title[:300],
+        reason=reason[:300],
+        payload=args.model_dump(mode="json"),
+        preview=preview.as_json(),
+        status="pending",
+        expires_at=utcnow() + APPROVAL_TTL,
+    )
+    env.db.add(approval)
+    await env.db.flush()
+    return approval
 
 
 async def execute_tool_call(
@@ -144,21 +166,7 @@ async def execute_tool_call(
         )
 
     if reason:
-        approval = ActionApproval(
-            id=uuid.uuid4(),
-            user_id=env.ctx.user_id,
-            conversation_id=env.conversation_id,
-            tool_name=tool.name,
-            risk=tool.risk,
-            title=preview.title[:300],
-            reason=reason[:300],
-            payload=args.model_dump(mode="json"),
-            preview=preview.as_json(),
-            status="pending",
-            expires_at=utcnow() + APPROVAL_TTL,
-        )
-        env.db.add(approval)
-        await env.db.flush()
+        approval = await create_approval(env, tool, args, preview, reason)
         return finish(
             "approval_required",
             {

@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/common/module-placeholder";
+import { Suspense } from "react";
+import { EmailView } from "@/features/email/email-view";
 
 export const metadata: Metadata = { title: "Email" };
 
 export default function Page() {
   return (
-    <ModulePlaceholder
-      href="/email"
-      points={[
-        "Gmail inbox, search and thread summaries",
-        "Find messages that need a reply",
-        "Drafts you approve before sending",
-      ]}
-    />
+    <Suspense>
+      <EmailView />
+    </Suspense>
   );
 }

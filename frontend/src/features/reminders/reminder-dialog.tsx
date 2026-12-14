@@ -18,7 +18,11 @@ import { utcOffsetLabel } from "@/lib/time";
 import type { Reminder } from "@/types";
 import { useCreateReminder, useDeleteReminder, useUpdateReminder } from "./api";
 
-export type ReminderDialogState = { mode: "create" } | { mode: "edit"; reminder: Reminder } | null;
+export type ReminderDefaults = { title?: string; notes?: string; day?: string; time?: string };
+export type ReminderDialogState =
+  | { mode: "create"; defaults?: ReminderDefaults }
+  | { mode: "edit"; reminder: Reminder }
+  | null;
 
 export function ReminderDialog({ state, onClose }: { state: ReminderDialogState; onClose: () => void }) {
   return (
@@ -28,6 +32,7 @@ export function ReminderDialog({ state, onClose }: { state: ReminderDialogState;
           <Body
             key={state.mode === "edit" ? state.reminder.id : "new"}
             reminder={state.mode === "edit" ? state.reminder : null}
+            defaults={state.mode === "create" ? state.defaults : undefined}
             onClose={onClose}
           />
         )}
@@ -44,12 +49,23 @@ function defaultTime(tz: string): { day: string; time: string } {
   return dateToZoned(at, tz);
 }
 
-function Body({ reminder, onClose }: { reminder: Reminder | null; onClose: () => void }) {
+function Body({
+  reminder,
+  defaults,
+  onClose,
+}: {
+  reminder: Reminder | null;
+  defaults?: ReminderDefaults;
+  onClose: () => void;
+}) {
   const user = useCurrentUser();
   const tz = user.profile.timezone;
-  const initial = reminder ? dateToZoned(reminder.remind_at, reminder.timezone) : defaultTime(tz);
-  const [title, setTitle] = useState(reminder?.title ?? "");
-  const [notes, setNotes] = useState(reminder?.notes ?? "");
+  const fallback = defaultTime(tz);
+  const initial = reminder
+    ? dateToZoned(reminder.remind_at, reminder.timezone)
+    : { day: defaults?.day ?? fallback.day, time: defaults?.time ?? fallback.time };
+  const [title, setTitle] = useState(reminder?.title ?? defaults?.title ?? "");
+  const [notes, setNotes] = useState(reminder?.notes ?? defaults?.notes ?? "");
   const [day, setDay] = useState<string | null>(initial.day);
   const [time, setTime] = useState(initial.time);
   const [rule, setRule] = useState<string | null>(reminder?.recurrence_rule ?? null);

@@ -8,7 +8,6 @@ from fastapi.responses import StreamingResponse
 
 from app.ai.briefing import daily_briefing
 from app.ai.orchestrator import run_turn
-from app.ai.provider import provider_status
 from app.ai.types import ProviderError
 from app.api.deps import DB, Auth, Ctx
 from app.core.errors import AppError
@@ -25,6 +24,7 @@ from app.schemas.assistant import (
     MessageOut,
     ToolExecutionOut,
 )
+from app.services.ai_settings import status_for
 from app.services.approvals import ApprovalService
 from app.services.conversations import ConversationService
 
@@ -45,8 +45,8 @@ def _provider_error(exc: ProviderError) -> AppError:
 
 
 @router.get("/assistant/status", response_model=AssistantStatus)
-async def status(_: Auth) -> AssistantStatus:
-    s = provider_status()
+async def status(db: DB, ctx: Ctx) -> AssistantStatus:
+    s = await status_for(db, ctx.user_id)
     return AssistantStatus(
         configured=s.configured, provider=s.provider, model=s.model, message=s.message
     )

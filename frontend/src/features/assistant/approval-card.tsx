@@ -23,6 +23,7 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
   const decide = useDecideApproval();
   const fields = (approval.preview.fields ?? []) as Field[];
   const plan = approval.preview.plan as { blocks: PlanBlock[] } | undefined;
+  const email = approval.preview.email as { body: string } | undefined;
   const pending = approval.status === "pending";
   const done = STATUS[approval.status];
   const link = (approval.result?.link as string | undefined) ?? undefined;
@@ -61,6 +62,15 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
             </div>
           ))}
         </dl>
+      )}
+
+      {email && (
+        <div className="ml-6.5 grid gap-1">
+          <span className="text-muted-foreground text-xs">Message (sent exactly as shown)</span>
+          <div className="bg-background max-h-72 overflow-y-auto rounded-lg border px-3 py-2.5 text-sm break-words whitespace-pre-wrap">
+            {email.body}
+          </div>
+        </div>
       )}
 
       {plan && (

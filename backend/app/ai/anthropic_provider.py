@@ -16,9 +16,11 @@ from typing import Any
 
 import anthropic
 
+from app.ai.provider import ModelConfig
 from app.ai.types import (
     ChatMessage,
     ProviderError,
+    ProviderNotConfigured,
     StreamEvent,
     TextDelta,
     ToolCall,
@@ -109,14 +111,16 @@ def to_anthropic_messages(messages: Sequence[ChatMessage]) -> list[dict[str, Any
 class AnthropicProvider:
     name = "anthropic"
 
-    def __init__(self, settings: Settings, model: str):
-        self.model = model
+    def __init__(self, settings: Settings, config: ModelConfig):
+        self.model = config.model
         self.settings = settings
-        key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else ""
-        # With no key in settings the SDK falls back to its own credential chain
-        # (ANTHROPIC_API_KEY, `ant auth login` profiles, workload identity).
+        if config.source == "user" and not config.api_key:
+            # A user's own model must use the user's key, never the server's credentials.
+            raise ProviderNotConfigured("Add your Anthropic API key in Settings → AI model.")
+        # For the server's model with no key in settings, the SDK falls back to its own
+        # credential chain (ANTHROPIC_API_KEY, `ant auth login` profiles, workload identity).
         self.client = anthropic.AsyncAnthropic(
-            api_key=key or None, timeout=settings.ai_request_timeout_seconds
+            api_key=config.api_key or None, timeout=settings.ai_request_timeout_seconds
         )
 
     def _request_options(self) -> dict[str, Any]:

@@ -34,9 +34,10 @@ class CalendarEvent(UUIDPrimaryKey, UserOwned, Timestamps, SoftDelete, Base):
     )
     color: Mapped[str] = mapped_column(String(16), default="default", nullable=False)
     remind_minutes_before: Mapped[int | None] = mapped_column(Integer)
-    # local | google (future)
+    # local | google (a copy of a Google Calendar event, kept in sync both ways)
     source: Mapped[str] = mapped_column(String(16), default="local", nullable=False)
     external_id: Mapped[str | None] = mapped_column(String(255))
+    external_etag: Mapped[str | None] = mapped_column(String(255))
     task_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tasks.id", ondelete="SET NULL")
     )

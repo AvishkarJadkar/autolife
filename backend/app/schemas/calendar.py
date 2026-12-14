@@ -31,6 +31,8 @@ class EventCreate(_EventFields):
     title: Annotated[str, Field(min_length=1, max_length=300)]
     start_at: Aware
     end_at: Aware
+    # "google" also creates it in the user's Google Calendar (needs Calendar connected).
+    calendar: Literal["local", "google"] = "local"
 
     @field_validator("title")
     @classmethod
