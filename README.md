@@ -74,6 +74,16 @@ npm install
 npm run dev
 ```
 
+**For everyday use, run the production build, not `npm run dev`.** The dev server compiles each
+page on first visit and adds debugging overhead: page switches measured 130–600 ms (seconds right
+after a restart or an edit) against 20–110 ms for the production build.
+
+```bash
+cd frontend
+npm run build      # again after pulling changes
+npm run start      # http://localhost:3000 (add -- -p 3001 for another port)
+```
+
 The worker is a small asyncio loop that polls every `WORKER_POLL_SECONDS` for due reminders,
 claims them with `FOR UPDATE SKIP LOCKED` (so several workers can run safely), creates in-app
 notifications, and pushes them to open browser tabs over Redis pub/sub and Server-Sent Events.
@@ -124,7 +134,8 @@ The backend reads it via pydantic-settings; `next.config.ts` loads it for the fr
 | `BACKEND_URL` | frontend | Where Next.js proxies `/api/*`. |
 | `LOG_LEVEL` | backend | Python log level. |
 | `SECRET_KEY` | backend | Keys the HMAC of stored session tokens. **Required**; placeholder values are rejected. Rotating it signs everyone out. |
-| `COOKIE_SECURE` | backend | `true` in production (HTTPS-only cookies). |
+| `COOKIE_SECURE` | backend | HTTPS-only cookies. Always on when `APP_ENV=production`, whatever this says. |
+| `TRUSTED_PROXIES` | backend | IPs/CIDRs allowed to set `X-Forwarded-For` (default `127.0.0.1,::1`, the Next.js server). Add your load balancer in production so rate limits and the audit log see real client IPs. |
 | `SESSION_TTL_DAYS` | backend | Sliding session lifetime. |
 | `DATABASE_URL` / `TEST_DATABASE_URL` | backend | `postgresql+asyncpg://…` connection strings. |
 | `REDIS_URL` / `TEST_REDIS_URL` | backend, worker | Redis for rate limiting and real-time notification fan-out. |
@@ -275,7 +286,7 @@ Google expires refresh tokens of Testing-mode apps after 7 days, after which the
   assistant's planning tools use a richer version (`app/services/planning.py`).
 - **Activity**: every change is written to `activity_logs` with the actor (`user` or `assistant`). Settings → Security shows only sign-in and session events.
 
-## Security model (Stage 1)
+## Security model
 
 - **Sessions**: opaque random token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production).
   Only an HMAC of the token is stored, so a database leak does not leak usable sessions. Sessions can
@@ -286,9 +297,24 @@ Google expires refresh tokens of Testing-mode apps after 7 days, after which the
   or secrets are ever exposed to client JavaScript.
 - **Passwords**: Argon2id with automatic rehash on login; timing-equalised for unknown emails.
 - **Rate limiting**: Redis fixed-window limits on signup, login (per IP and per email) and password
-  change. If Redis is down the limiter fails open and logs an error.
+  change. If Redis is down the limiter fails open and logs an error. The client IP comes from
+  `X-Forwarded-For` only when the request arrives from a `TRUSTED_PROXIES` address, so behind the
+  Next.js proxy each visitor gets their own bucket and nobody can lock everyone out.
+- **Request size**: bodies over 2 MiB are refused (413).
+- **Outbound requests to user-supplied URLs** (own AI model): in production, private, loopback,
+  link-local and reserved addresses are refused when saved *and* at connect time (the connection
+  goes to the exact address that was checked, which defeats DNS rebinding).
+- **Email content** is untrusted: HTML is stripped of active content and shown in a sandboxed
+  frame without scripts; links open with `noopener` so a page can't take over the reader; remote
+  images are blocked until allowed; attachments download unless they're plain images.
+- **Browser headers**: `X-Frame-Options: DENY`, a CSP that forbids framing, plugins, `<base>`
+  changes and off-site form posts, `nosniff`, a strict referrer policy and, in production, HSTS.
+  The login page only redirects to same-site paths.
+- **Local services**: Docker publishes Postgres and Redis on `127.0.0.1` only, so other devices
+  on your network can't reach them. In production use managed services with passwords/TLS.
 - **Ownership**: every personal table carries `user_id` with `ON DELETE CASCADE`; repositories always
-  filter by it. Account deletion removes all of a user's data.
+  filter by it. Account deletion removes all of a user's data, revokes AutoLife's Google access
+  and clears cached email.
 - **Audit log**: sign-ins, failed sign-ins, password changes, session revocations and settings changes
   are recorded in `activity_logs` and visible under Settings → Security.
 
@@ -300,5 +326,7 @@ Interactive docs: http://localhost:8000/api/docs (non-production). Summary in
 ## Deployment
 
 Deployment guidance (container images, managed Postgres/Redis, HTTPS cookies) will be written in
-Stage 6. Key production settings today: `APP_ENV=production`, `COOKIE_SECURE=true`, a strong
-`SECRET_KEY`, and the frontend's `BACKEND_URL` pointing at the API's internal address.
+Stage 6. Key production settings today: `APP_ENV=production` (forces secure cookies), a strong
+`SECRET_KEY`, `TRUSTED_PROXIES` including your load balancer, the frontend's `BACKEND_URL`
+pointing at the API's internal address, and the frontend served with `npm run build && npm run
+start` (never `npm run dev`).

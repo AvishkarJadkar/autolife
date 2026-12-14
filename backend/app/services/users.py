@@ -82,6 +82,9 @@ class UserService:
         if not verify_password(password, user.password_hash):
             raise AuthenticationError("Password is incorrect", code="invalid_password")
         user_id = user.id
+        from app.services.integrations import forget_google_for_deleted_user
+
+        await forget_google_for_deleted_user(self.db, user_id)
         # FK cascades remove every personal record owned by this user.
         await self.users.delete(user)
         logger.info("account deleted user_id=%s", user_id)

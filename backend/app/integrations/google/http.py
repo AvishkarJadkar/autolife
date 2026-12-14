@@ -4,6 +4,7 @@ All Google traffic goes through `google_client()`, so tests can swap the transpo
 Google (tests/fake_google.py) and nothing ever reaches the network by accident.
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -25,10 +26,34 @@ def set_transport(transport: httpx.AsyncBaseTransport | None) -> None:
     _transport = transport
 
 
+# One long-lived client per event loop: connections to Google are kept alive and reused, which
+# saves a TCP + TLS handshake (often 200-500 ms) on every Gmail/Calendar call.
+_shared: tuple[asyncio.AbstractEventLoop, httpx.AsyncClient] | None = None
+LIMITS = httpx.Limits(max_connections=40, max_keepalive_connections=20, keepalive_expiry=60)
+
+
+def _shared_client() -> httpx.AsyncClient:
+    global _shared
+    loop = asyncio.get_running_loop()
+    if _shared is None or _shared[0] is not loop or _shared[1].is_closed:
+        _shared = (loop, httpx.AsyncClient(timeout=TIMEOUT, limits=LIMITS))
+    return _shared[1]
+
+
+async def close_google_client() -> None:
+    global _shared
+    if _shared is not None:
+        client, _shared = _shared[1], None
+        await client.aclose()
+
+
 @asynccontextmanager
 async def google_client() -> AsyncIterator[httpx.AsyncClient]:
-    async with httpx.AsyncClient(transport=_transport, timeout=TIMEOUT) as client:
-        yield client
+    if _transport is not None:  # tests: a fresh client on the fake transport
+        async with httpx.AsyncClient(transport=_transport, timeout=TIMEOUT) as client:
+            yield client
+        return
+    yield _shared_client()
 
 
 class GoogleError(AppError):

@@ -79,7 +79,22 @@ export function EmailFrame({ html }: { html: string }) {
   const onLoad = useCallback(() => {
     measure();
     observer.current?.disconnect();
-    const body = ref.current?.contentDocument?.body;
+    const doc = ref.current?.contentDocument;
+    if (doc) {
+      // Links open in a new tab; without noopener that page could navigate this frame to a fake
+      // sign-in page ("reverse tabnabbing"). Set it on every link, and again just before a click.
+      const harden = (a: Element) => a.setAttribute("rel", "noopener noreferrer");
+      doc.querySelectorAll("a[href], area[href]").forEach(harden);
+      doc.addEventListener(
+        "click",
+        (e) => {
+          const link = (e.target as Element | null)?.closest?.("a[href], area[href]");
+          if (link) harden(link);
+        },
+        true,
+      );
+    }
+    const body = doc?.body;
     if (body) {
       // Re-measure as images load or the layout settles.
       observer.current = new ResizeObserver(measure);

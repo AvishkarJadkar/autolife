@@ -57,6 +57,8 @@ class ModelConfig:
     api_key: str | None = None
     base_url: str | None = None  # openai protocol only
     reasoning_effort: str | None = None  # openai protocol only
+    # Connect only to public addresses (user-supplied URLs on a deployed server).
+    public_only: bool = False
 
 
 @dataclass(frozen=True)

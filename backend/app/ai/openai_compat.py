@@ -21,6 +21,7 @@ from app.ai.types import (
     TurnComplete,
 )
 from app.core.config import Settings
+from app.core.netguard import public_only_transport
 
 logger = logging.getLogger(__name__)
 
@@ -107,6 +108,7 @@ class OpenAICompatProvider:
         self.settings = settings
         self.base_url = (config.base_url or "").rstrip("/")
         self.reasoning_effort = config.reasoning_effort
+        self.public_only = config.public_only
         key = config.api_key or ""
         self.headers = {"Authorization": f"Bearer {key}"} if key else {}
 
@@ -145,7 +147,11 @@ class OpenAICompatProvider:
         timeout = httpx.Timeout(self.settings.ai_request_timeout_seconds, connect=10)
         try:
             async with (
-                httpx.AsyncClient(timeout=timeout) as client,
+                httpx.AsyncClient(
+                    timeout=timeout,
+                    transport=public_only_transport() if self.public_only else None,
+                    trust_env=not self.public_only,
+                ) as client,
                 client.stream(
                     "POST", f"{self.base_url}/chat/completions", json=body, headers=self.headers
                 ) as resp,

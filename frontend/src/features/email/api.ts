@@ -37,6 +37,17 @@ export function useThread(id: string | null) {
   });
 }
 
+/** Starts loading a thread when the pointer rests on it, so opening it feels instant. */
+export function usePrefetchThread() {
+  const qc = useQueryClient();
+  return (id: string) =>
+    qc.prefetchQuery({
+      queryKey: emailKeys.thread(id),
+      queryFn: () => api<ThreadDetail>(`/email/threads/${id}`),
+      staleTime: 60_000,
+    });
+}
+
 export function useSummarizeThread() {
   return useMutation({
     mutationFn: ({ id, refresh = false }: { id: string; refresh?: boolean }) =>

@@ -13,6 +13,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import CSRFMiddleware, RequestContextMiddleware
 from app.core.redis import close_redis, init_redis
 from app.db.session import dispose_engine, init_engine
+from app.integrations.google.http import close_google_client
 
 logger = logging.getLogger(__name__)
 
@@ -31,11 +32,15 @@ def create_app(settings: Settings | None = None, *, manage_resources: bool = Tru
         if manage_resources:
             await dispose_engine()
             await close_redis()
+            await close_google_client()
 
     app = FastAPI(
         title="AI Life OS API",
         version="0.1.0",
         lifespan=lifespan,
+        # Nothing legitimate is bigger (a 100k-character journal entry is ~400 KB); this stops
+        # oversized bodies from tying up memory.
+        max_body_size=2 * 1024 * 1024,
         docs_url=None if settings.is_production else "/api/docs",
         openapi_url=None if settings.is_production else "/api/openapi.json",
         redoc_url=None,

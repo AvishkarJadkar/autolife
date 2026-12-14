@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: autolife
       POSTGRES_DB: autolife
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"  # this computer only, never the network
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backend/scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
@@ -23,7 +23,7 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"  # this computer only, never the network
     volumes:
       - redisdata:/data
     healthcheck:

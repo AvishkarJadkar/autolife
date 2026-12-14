@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from email.message import EmailMessage
 from email.utils import getaddresses, parseaddr
 from html.parser import HTMLParser
-from typing import Any
+from typing import Any, Protocol
 
 import httpx
 
@@ -29,7 +29,7 @@ META_HEADERS = [
 ]  # fmt: skip
 MAX_BODY_CHARS = 20_000
 MAX_HTML_CHARS = 600_000  # bigger HTML bodies fall back to plain text
-CONCURRENCY = 8
+CONCURRENCY = 10  # Gmail allows ~25 threads.get per user per second
 AUTOMATED_SENDER = re.compile(
     r"(no-?reply|do-?not-?reply|notifications?|mailer-daemon|postmaster|newsletter|bounce)",
     re.IGNORECASE,
@@ -283,6 +283,11 @@ def parse_thread(raw: dict[str, Any], *, with_body: bool) -> GmailThread:
 # ── API ───────────────────────────────────────────────────────────────────────
 
 
+class MetadataCache(Protocol):
+    async def get_many(self, ids: list[tuple[str, str]]) -> dict[str, dict[str, Any]]: ...
+    async def put_many(self, raw: dict[str, dict[str, Any]]) -> None: ...
+
+
 class GmailClient:
     def __init__(self, client: httpx.AsyncClient, token: str):
         self.client = client
@@ -290,7 +295,8 @@ class GmailClient:
 
     async def list_thread_ids(
         self, *, query: str, label: str | None, limit: int, page_token: str | None
-    ) -> tuple[list[str], str | None]:
+    ) -> tuple[list[tuple[str, str]], str | None]:
+        """Thread ids with their historyId (changes whenever the thread changes) + next page."""
         params: dict[str, Any] = {"maxResults": limit, "q": query}
         if label:
             params["labelIds"] = label
@@ -300,9 +306,10 @@ class GmailClient:
             self.client, "GET", f"{API}/threads", self.token, "list emails", params=params
         )
         body = resp.json()
-        return [t["id"] for t in body.get("threads", [])], body.get("nextPageToken")
+        threads = [(t["id"], str(t.get("historyId", ""))) for t in body.get("threads", [])]
+        return threads, body.get("nextPageToken")
 
-    async def get_thread(self, thread_id: str, *, full: bool) -> GmailThread:
+    async def get_thread_raw(self, thread_id: str, *, full: bool) -> dict[str, Any]:
         params: list[tuple[str, str]] = [("format", "full" if full else "metadata")]
         if not full:
             params += [("metadataHeaders", h) for h in META_HEADERS]
@@ -314,16 +321,29 @@ class GmailClient:
             "open the email",
             params=params,
         )
-        return parse_thread(resp.json(), with_body=full)
+        data: dict[str, Any] = resp.json()
+        return data
 
-    async def get_threads(self, ids: list[str]) -> list[GmailThread]:
+    async def get_thread(self, thread_id: str, *, full: bool) -> GmailThread:
+        return parse_thread(await self.get_thread_raw(thread_id, full=full), with_body=full)
+
+    async def get_threads(
+        self, ids: list[tuple[str, str]], cache: "MetadataCache | None" = None
+    ) -> list[GmailThread]:
+        """Thread metadata for a list page. With a cache, only threads whose historyId changed
+        since they were last seen are fetched from Gmail."""
+        cached = await cache.get_many(ids) if cache else {}
         sem = asyncio.Semaphore(CONCURRENCY)
+        fresh: dict[str, dict[str, Any]] = {}
 
-        async def one(tid: str) -> GmailThread:
+        async def one(tid: str) -> None:
             async with sem:
-                return await self.get_thread(tid, full=False)
+                fresh[tid] = await self.get_thread_raw(tid, full=False)
 
-        return list(await asyncio.gather(*(one(t) for t in ids)))
+        await asyncio.gather(*(one(tid) for tid, _h in ids if tid not in cached))
+        if cache and fresh:
+            await cache.put_many(fresh)
+        return [parse_thread(cached.get(tid) or fresh[tid], with_body=False) for tid, _h in ids]
 
     async def get_attachment(self, message_id: str, part_id: str) -> tuple[Attachment, bytes]:
         """Looks the part up again (attachment ids change between fetches), then downloads it."""

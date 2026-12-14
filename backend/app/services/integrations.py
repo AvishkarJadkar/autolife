@@ -227,6 +227,36 @@ async def _mark_reauth(account_id: uuid.UUID, message: str) -> None:
 # ── disconnect ────────────────────────────────────────────────────────────────
 
 
+async def purge_email_cache(account_id: str) -> None:
+    """Drop cached Gmail metadata for an account (it would expire within days anyway)."""
+    try:
+        redis = get_redis()
+        keys = [k async for k in redis.scan_iter(match=f"gmail:meta:{account_id}:*", count=500)]
+        if keys:
+            await redis.delete(*keys)
+    except RedisError as exc:
+        logger.error("could not purge email cache for account %s: %s", account_id, exc)
+
+
+async def forget_google_for_deleted_user(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Account deletion: revoke AutoLife's access at Google (best effort) and drop cached mail.
+    The database rows themselves go with the user's cascade delete."""
+    account = await get_google_account(db, user_id)
+    if account is None:
+        return
+    cred = (
+        await db.execute(select(OAuthCredential).where(OAuthCredential.account_id == account.id))
+    ).scalar_one_or_none()
+    if cred is not None:
+        try:
+            token = decrypt(cred.refresh_token_enc or cred.access_token_enc)
+        except AppError:
+            token = None
+        if token and not await oauth.revoke(token):
+            logger.warning("could not revoke Google token for deleted account %s", account.id)
+    await purge_email_cache(str(account.id))
+
+
 async def disconnect_google(db: AsyncSession, ctx: UserContext) -> bool:
     """Revoke at Google (best effort), delete tokens and synced copies. Returns whether Google
     confirmed the revocation."""
@@ -247,6 +277,7 @@ async def disconnect_google(db: AsyncSession, ctx: UserContext) -> bool:
         if not revoked:
             logger.warning("could not revoke Google token for account %s", account.id)
     removed = await _remove_google_events(db, ctx.user_id)
+    await purge_email_cache(str(account.id))
     await db.delete(account)
     await db.flush()
     await record(
