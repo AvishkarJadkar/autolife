@@ -22,16 +22,17 @@ from sqlalchemy.orm import selectinload
 
 from app.ai.executor import execute_tool_call
 from app.ai.prompts import SYSTEM_PROMPT, context_block
-from app.ai.provider import get_provider
 from app.ai.tools.base import ToolEnv
 from app.ai.tools.catalog import tool_specs
 from app.ai.types import ProviderError, TextDelta, ToolResult, TurnComplete
 from app.core.config import get_settings
+from app.core.errors import AppError
 from app.core.redis import get_redis
 from app.core.timeutil import utcnow
 from app.db.session import session_scope
 from app.models import User
 from app.schemas.assistant import ApprovalOut, MessageOut, ToolExecutionOut
+from app.services.ai_settings import get_user_provider
 from app.services.context import UserContext
 from app.services.conversations import DEFAULT_TITLE, ConversationService
 from app.services.memory import MemoryService
@@ -93,13 +94,12 @@ async def run_turn(
 
 async def _run(user_id: uuid.UUID, conversation_id: uuid.UUID, text: str) -> AsyncIterator[Event]:
     settings = get_settings()
-    try:
-        provider = get_provider()
-    except ProviderError as exc:
-        yield _ev("error", {"code": exc.code, "message": exc.message})
-        return
-
     async with session_scope() as db:
+        try:
+            provider = await get_user_provider(db, user_id)  # the user's own model or the server's
+        except (ProviderError, AppError) as exc:
+            yield _ev("error", {"code": exc.code, "message": exc.message})
+            return
         user = (
             await db.execute(
                 select(User)

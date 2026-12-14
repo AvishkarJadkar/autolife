@@ -262,6 +262,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get */
+        get: operations["get_api_v1_me_ai_get"];
+        /** Save */
+        put: operations["save_api_v1_me_ai_put"];
+        post?: never;
+        /**
+         * Remove
+         * @description Stop using your own model and go back to AutoLife's (if the server has one).
+         */
+        delete: operations["remove_api_v1_me_ai_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/ai/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test
+         * @description Sends a tiny prompt with these settings (saved or not) and reports the result.
+         */
+        post: operations["test_api_v1_me_ai_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks": {
         parameters: {
             query?: never;
@@ -1062,10 +1104,261 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Integrations */
+        get: operations["integrations_api_v1_integrations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/google/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Google Connect */
+        post: operations["google_connect_api_v1_integrations_google_connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Google Disconnect */
+        delete: operations["google_disconnect_api_v1_integrations_google_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/google/calendar/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Google Calendar Sync
+         * @description Pull changes from Google now. With max_age (seconds), skip the call to Google if the
+         *     last successful sync is newer than that: the app uses this when the calendar is opened or
+         *     the window regains focus.
+         */
+        post: operations["google_calendar_sync_api_v1_integrations_google_calendar_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Threads */
+        get: operations["threads_api_v1_email_threads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thread */
+        get: operations["thread_api_v1_email_threads__thread_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/threads/{thread_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read State
+         * @description Mark a thread read (the app does this when you open it) or unread, in Gmail.
+         */
+        post: operations["read_state_api_v1_email_threads__thread_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/threads/{thread_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Summary */
+        post: operations["summary_api_v1_email_threads__thread_id__summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/threads/{thread_id}/task": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** To Task */
+        post: operations["to_task_api_v1_email_threads__thread_id__task_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send
+         * @description Sends an email the user wrote and sent from the Email page.
+         *
+         *     The user is the author here, so it goes straight out (CSRF-protected, rate limited and
+         *     recorded in the activity log). Emails the *assistant* drafts never use this route: its
+         *     send_email tool always goes through an approval showing the full message first.
+         */
+        post: operations["send_api_v1_email_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email/messages/{message_id}/attachments/{part_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attachment
+         * @description Streams an attachment from Gmail. Untrusted content: downloads are forced with
+         *     Content-Disposition: attachment; only plain image types may be shown inline.
+         */
+        get: operations["attachment_api_v1_email_messages__message_id__attachments__part_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AIModelIn */
+        AIModelIn: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "ollama" | "openai" | "anthropic" | "gemini" | "custom";
+            /** Model */
+            model: string;
+            /** Base Url */
+            base_url?: string | null;
+            /** Api Key */
+            api_key?: string | null;
+            /**
+             * Clear Api Key
+             * @default false
+             */
+            clear_api_key: boolean;
+            /**
+             * Disable Thinking
+             * @default false
+             */
+            disable_thinking: boolean;
+        };
+        /** AISettingsOut */
+        AISettingsOut: {
+            server: components["schemas"]["ServerModelOut"];
+            /**
+             * Active
+             * @enum {string}
+             */
+            active: "user" | "server" | "none";
+            own: components["schemas"]["UserModelOut"] | null;
+            /** Private Urls Allowed */
+            private_urls_allowed: boolean;
+        };
+        /** AITestOut */
+        AITestOut: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            /** Latency Ms */
+            latency_ms: number;
+        };
         /** ActivityOut */
         ActivityOut: {
             /**
@@ -1144,6 +1437,19 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** AttachmentOut */
+        AttachmentOut: {
+            /** Part Id */
+            part_id: string;
+            /** Filename */
+            filename: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Size */
+            size: number;
+            /** Inline */
+            inline: boolean;
+        };
         /** BriefingOut */
         BriefingOut: {
             /** Text */
@@ -1157,6 +1463,27 @@ export interface components {
             model: string | null;
             /** Cached */
             cached: boolean;
+        };
+        /** CalendarSyncOut */
+        CalendarSyncOut: {
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Removed */
+            removed: number;
+            /** Skipped */
+            skipped: number;
+            /**
+             * Synced At
+             * Format: date-time
+             */
+            synced_at: string;
+            /**
+             * Fresh
+             * @default false
+             */
+            fresh: boolean;
         };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
@@ -1235,6 +1562,50 @@ export interface components {
              */
             confirm: string;
         };
+        /** DisconnectOut */
+        DisconnectOut: {
+            /** Revoked At Google */
+            revoked_at_google: boolean;
+        };
+        /** EmailAddressOut */
+        EmailAddressOut: {
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+        };
+        /** EmailMessageOut */
+        EmailMessageOut: {
+            /** Id */
+            id: string;
+            sender: components["schemas"]["EmailAddressOut"];
+            /** To */
+            to: components["schemas"]["EmailAddressOut"][];
+            /** Cc */
+            cc: components["schemas"]["EmailAddressOut"][];
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Html */
+            html: string | null;
+            /** Attachments */
+            attachments: components["schemas"]["AttachmentOut"][];
+            /** Is From Me */
+            is_from_me: boolean;
+        };
+        /** EmailTaskIn */
+        EmailTaskIn: {
+            /** Due Date */
+            due_date?: string | null;
+            /** Priority */
+            priority?: ("low" | "medium" | "high" | "critical") | null;
+        };
         /** EventCreate */
         EventCreate: {
             /** Description */
@@ -1263,6 +1634,12 @@ export interface components {
              * Format: date-time
              */
             end_at: string;
+            /**
+             * Calendar
+             * @default local
+             * @enum {string}
+             */
+            calendar: "local" | "google";
         };
         /** EventOut */
         EventOut: {
@@ -1465,6 +1842,51 @@ export interface components {
             /** Manual Progress */
             manual_progress?: number | null;
         };
+        /** GoogleAccountOut */
+        GoogleAccountOut: {
+            /** Email */
+            email: string;
+            /** Features */
+            features: ("gmail" | "calendar")[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "reauth_required";
+            /** Last Error */
+            last_error: string | null;
+            /**
+             * Connected At
+             * Format: date-time
+             */
+            connected_at: string;
+            /** Calendar Synced At */
+            calendar_synced_at: string | null;
+            /** Calendar Sync Error */
+            calendar_sync_error: string | null;
+            /** Gmail Read Sync */
+            gmail_read_sync: boolean;
+        };
+        /** GoogleConnectIn */
+        GoogleConnectIn: {
+            /** Features */
+            features: ("gmail" | "calendar")[];
+        };
+        /** GoogleConnectOut */
+        GoogleConnectOut: {
+            /** Authorization Url */
+            authorization_url: string;
+        };
+        /** GoogleIntegrationOut */
+        GoogleIntegrationOut: {
+            /** Configured */
+            configured: boolean;
+            /** Setup Message */
+            setup_message: string | null;
+            /** Redirect Uri */
+            redirect_uri: string;
+            account: components["schemas"]["GoogleAccountOut"] | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1563,6 +1985,10 @@ export interface components {
             target_per_period?: number | null;
             /** Archived */
             archived?: boolean | null;
+        };
+        /** IntegrationsOut */
+        IntegrationsOut: {
+            google: components["schemas"]["GoogleIntegrationOut"];
         };
         /** JournalCreate */
         JournalCreate: {
@@ -1927,6 +2353,21 @@ export interface components {
             /** Work End */
             work_end?: string | null;
         };
+        /** ReadStateIn */
+        ReadStateIn: {
+            /**
+             * Unread
+             * @default false
+             */
+            unread: boolean;
+        };
+        /** ReadStateOut */
+        ReadStateOut: {
+            /** Unread */
+            unread: boolean;
+            /** Synced To Gmail */
+            synced_to_gmail: boolean;
+        };
         /** ReminderCreate */
         ReminderCreate: {
             /** Notes */
@@ -2006,6 +2447,38 @@ export interface components {
             title?: string | null;
             /** Remind At */
             remind_at?: string | null;
+        };
+        /** SendEmailIn */
+        SendEmailIn: {
+            /** To */
+            to: string[];
+            /**
+             * Cc
+             * @default []
+             */
+            cc: string[];
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Reply To Thread Id */
+            reply_to_thread_id?: string | null;
+        };
+        /** SentEmailOut */
+        SentEmailOut: {
+            /** Id */
+            id: string;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** ServerModelOut */
+        ServerModelOut: {
+            /** Available */
+            available: boolean;
+            /** Provider */
+            provider: string | null;
+            /** Model */
+            model: string | null;
         };
         /** SessionOut */
         SessionOut: {
@@ -2217,6 +2690,63 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** ThreadDetailOut */
+        ThreadDetailOut: {
+            /** Id */
+            id: string;
+            /** Subject */
+            subject: string;
+            /** Messages */
+            messages: components["schemas"]["EmailMessageOut"][];
+            /** Needs Reply */
+            needs_reply: boolean;
+            /** Gmail Url */
+            gmail_url: string;
+            /** Account Email */
+            account_email: string;
+        };
+        /** ThreadListOut */
+        ThreadListOut: {
+            /** Items */
+            items: components["schemas"]["ThreadSummaryOut"][];
+            /** Next Page Token */
+            next_page_token: string | null;
+            /** Account Email */
+            account_email: string;
+        };
+        /** ThreadSummaryOut */
+        ThreadSummaryOut: {
+            /** Id */
+            id: string;
+            /** Subject */
+            subject: string;
+            /** Participants */
+            participants: components["schemas"]["EmailAddressOut"][];
+            /** Snippet */
+            snippet: string;
+            /**
+             * Last Message At
+             * Format: date-time
+             */
+            last_message_at: string;
+            /** Message Count */
+            message_count: number;
+            /** Unread */
+            unread: boolean;
+            /** Needs Reply */
+            needs_reply: boolean;
+            /** Gmail Url */
+            gmail_url: string;
+        };
+        /** ThreadSummaryTextOut */
+        ThreadSummaryTextOut: {
+            /** Text */
+            text: string;
+            /** Model */
+            model: string | null;
+            /** Cached */
+            cached: boolean;
+        };
         /** TodayOverview */
         TodayOverview: {
             /**
@@ -2281,6 +2811,31 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** UserModelOut */
+        UserModelOut: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "ollama" | "openai" | "anthropic" | "gemini" | "custom";
+            /** Label */
+            label: string;
+            /** Model */
+            model: string;
+            /** Base Url */
+            base_url: string | null;
+            /** Has Api Key */
+            has_api_key: boolean;
+            /** Api Key Hint */
+            api_key_hint: string | null;
+            /** Disable Thinking */
+            disable_thinking: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** UserOut */
         UserOut: {
@@ -2712,6 +3267,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_api_v1_me_ai_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingsOut"];
+                };
+            };
+        };
+    };
+    save_api_v1_me_ai_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIModelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_v1_me_ai_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingsOut"];
+                };
+            };
+        };
+    };
+    test_api_v1_me_ai_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIModelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITestOut"];
                 };
             };
             /** @description Validation Error */
@@ -4894,6 +5555,342 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MemoryOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    integrations_api_v1_integrations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationsOut"];
+                };
+            };
+        };
+    };
+    google_connect_api_v1_integrations_google_connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleConnectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleConnectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    google_disconnect_api_v1_integrations_google_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectOut"];
+                };
+            };
+        };
+    };
+    google_calendar_sync_api_v1_integrations_google_calendar_sync_post: {
+        parameters: {
+            query?: {
+                max_age?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    threads_api_v1_email_threads_get: {
+        parameters: {
+            query?: {
+                view?: "inbox" | "needs_reply" | "sent" | "all";
+                q?: string | null;
+                page_token?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    thread_api_v1_email_threads__thread_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_state_api_v1_email_threads__thread_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadStateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadStateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_v1_email_threads__thread_id__summary_post: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadSummaryTextOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    to_task_api_v1_email_threads__thread_id__task_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailTaskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_api_v1_email_send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendEmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentEmailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attachment_api_v1_email_messages__message_id__attachments__part_id__get: {
+        parameters: {
+            query?: {
+                inline?: boolean;
+            };
+            header?: never;
+            path: {
+                message_id: string;
+                part_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

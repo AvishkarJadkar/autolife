@@ -115,6 +115,21 @@ class CalendarService:
     async def create(self, data: EventCreate) -> CalendarEvent:
         if data.task_id:
             await get_owned_or_404(self.db, Task, data.task_id, self.ctx.user_id, "Task")
+        external: dict = {}
+        if data.calendar == "google":
+            from app.services.google_calendar import GOOGLE_COLOR, push_create
+
+            created = await push_create(
+                self.db,
+                self.ctx,
+                _google_fields(data.model_dump(), timezone=self.ctx.timezone),
+            )
+            external = {
+                "source": "google",
+                "external_id": created["id"],
+                "external_etag": created.get("etag"),
+            }
+            data = data.model_copy(update={"color": data.color or GOOGLE_COLOR})
         event = CalendarEvent(
             user_id=self.ctx.user_id,
             title=data.title,
@@ -129,6 +144,7 @@ class CalendarService:
             remind_minutes_before=data.remind_minutes_before,
             task_id=data.task_id,
             created_by=self.ctx.actor,
+            **external,
         )
         event.recurrence_end_at = _series_end(event)
         self.db.add(event)
@@ -146,10 +162,6 @@ class CalendarService:
 
     async def update(self, event_id: uuid.UUID, data: EventUpdate) -> CalendarEvent:
         event = await self.get(event_id)
-        if event.source != "local":
-            raise AppError(
-                "Synced events must be edited in their source calendar", code="read_only"
-            )
         changes = data.model_dump(exclude_unset=True)
         for key in ("title", "start_at", "end_at", "all_day", "color"):
             if key in changes and changes[key] is None:
@@ -163,6 +175,17 @@ class CalendarService:
         except ValueError as exc:
             raise AppError(str(exc), code="invalid_times") from exc
         schedule_keys = {"start_at", "end_at", "recurrence_rule", "remind_minutes_before", "title"}
+        if event.source == "google" and GOOGLE_KEYS & changes.keys():
+            # Google first: the local copy only changes if Google accepted the edit.
+            from app.services.google_calendar import push_update
+
+            current = {k: getattr(event, k) for k in GOOGLE_KEYS}
+            event.external_etag = await push_update(
+                self.db,
+                self.ctx,
+                event,
+                _google_fields({**current, **changes}, timezone=event.timezone),
+            )
         for key, value in changes.items():
             setattr(event, key, value)
         if {"start_at", "recurrence_rule"} & changes.keys():
@@ -183,6 +206,10 @@ class CalendarService:
 
     async def delete(self, event_id: uuid.UUID) -> None:
         event = await self.get(event_id)
+        if event.source == "google":
+            from app.services.google_calendar import push_delete
+
+            await push_delete(self.db, self.ctx, event)
         event.deleted_at = utcnow()
         await self.db.execute(delete(Reminder).where(Reminder.event_id == event.id))
         await record(
@@ -203,6 +230,10 @@ class CalendarService:
         window = expand(event, occurrence_start, occurrence_start + timedelta(seconds=1))
         if not any(o.start == occurrence_start for o in window):
             raise NotFoundError("No occurrence starts at that time")
+        if event.source == "google":
+            from app.services.google_calendar import push_exclude
+
+            await push_exclude(self.db, self.ctx, event, occurrence_start)
         event.excluded_starts = [*event.excluded_starts, occurrence_start]
         await self.db.flush()
         await record(
@@ -236,6 +267,25 @@ class CalendarService:
             event_id=event.id,
             timezone=event.timezone,
         )
+
+
+# Fields that live in Google too; colour, reminders and task links are AutoLife-only.
+GOOGLE_KEYS = {
+    "title", "description", "location", "start_at", "end_at", "all_day", "recurrence_rule",
+}  # fmt: skip
+
+
+def _google_fields(values: dict, *, timezone: str) -> dict:
+    return {
+        "title": values["title"],
+        "description": values.get("description"),
+        "location": values.get("location"),
+        "start_at": values["start_at"],
+        "end_at": values["end_at"],
+        "all_day": bool(values.get("all_day")),
+        "timezone": timezone,
+        "recurrence_rule": values.get("recurrence_rule"),
+    }
 
 
 def _series_end(event: CalendarEvent) -> datetime | None:

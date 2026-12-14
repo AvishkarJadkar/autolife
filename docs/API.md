@@ -42,6 +42,15 @@ Errors always look like:
 | GET | `/me/activity?scope=all\|security` | — | Latest 50 audit events; `security` returns only `auth.*` events. |
 | DELETE | `/me` | `password, confirm: "DELETE"` | Permanently deletes the account and all data. |
 
+### AI model ("bring your own model")
+
+| Method | Path | Body | Description |
+|---|---|---|---|
+| GET | `/me/ai` | — | `{server: {available, provider, model}, active: user\|server\|none, own, private_urls_allowed}`. `own` never contains the key, only `has_api_key` and `api_key_hint`. |
+| PUT | `/me/ai` | `provider: ollama\|openai\|anthropic\|gemini\|custom, model, base_url?, api_key?, clear_api_key?, disable_thinking?` | Save your model. Omit `api_key` to keep the saved one (same provider only). `base_url` is required for `ollama`/`custom`; unsafe URLs → 422 `unsafe_model_url`. 30 per 10 min. |
+| DELETE | `/me/ai` | — | Go back to the server's model. |
+| POST | `/me/ai/test` | same as PUT | Sends a tiny prompt with these settings (nothing saved) → `{ok, message, latency_ms}`. 10 per 10 min. |
+
 ## Today
 
 | Method | Path | Description |
@@ -84,8 +93,8 @@ MONTHLY or YEARLY; `DTSTART`/`BYHOUR`/`BYMINUTE`/`BYSECOND` are rejected).
 | Method | Path | Body / query | Description |
 |---|---|---|---|
 | GET | `/calendar/occurrences` | `start`, `end` (ISO with offset, ≤100 days) | Expanded occurrences of single and recurring events. |
-| POST | `/calendar/events` | `title`, `start_at`, `end_at`, `all_day?`, `recurrence_rule?`, `location?`, `description?`, `color?`, `remind_minutes_before?`, `task_id?` | Returns `{event, conflicts}`. Conflicts never block saving. |
-| GET/PATCH/DELETE | `/calendar/events/{id}` | partial | PATCH also returns `{event, conflicts}`; edits apply to the whole series. |
+| POST | `/calendar/events` | `title`, `start_at`, `end_at`, `all_day?`, `recurrence_rule?`, `location?`, `description?`, `color?`, `remind_minutes_before?`, `task_id?`, `calendar?` (`local` \| `google`) | Returns `{event, conflicts}`. Conflicts never block saving. `calendar: "google"` creates it in Google Calendar first (`409 google_not_connected` without Calendar access). |
+| GET/PATCH/DELETE | `/calendar/events/{id}` | partial | PATCH also returns `{event, conflicts}`; edits apply to the whole series. For Google events, changes to time and details are written to Google first; if Google refuses, nothing changes locally (`502 google_error`). |
 | POST | `/calendar/events/{id}/exclude` | `occurrence_start` | Removes one occurrence of a recurring event. |
 | POST | `/calendar/conflicts` | `start_at`, `end_at`, `exclude_event_id?` | Timed occurrences overlapping the range (all-day events don't count). |
 | GET | `/calendar/free-slots` | `date`, `min_minutes=30` | Free blocks within working hours (09:00–18:00 if unset), from now onward. |
@@ -173,3 +182,27 @@ Both decisions are added to the conversation as an app event, so the assistant k
 The assistant only saves an active memory when you ask it to remember something; otherwise it can
 only suggest one (`proposed`), which is not used until you keep it. Only active memories relevant to
 the current message are sent to the model, never the whole list.
+
+## Integrations (Google)
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/integrations` | — | `{google: {configured, setup_message, redirect_uri, account}}`. `account` has `email`, `features` (`gmail`, `calendar`), `status` (`active`, `reauth_required`), `last_error`, `calendar_synced_at`, `calendar_sync_error`. Never contains tokens. |
+| POST | `/integrations/google/connect` | `features` (`gmail`, `calendar`; ≥1) | Returns `{authorization_url}`; the browser navigates there. `503 google_not_configured` / `encryption_not_configured` without server setup. 10 per 10 minutes. |
+| GET | `/integrations/google/callback` | `code`, `state` (from Google) | Not called by the app. Redirects to `/settings?tab=connections&google=connected[&missing=gmail,calendar]` or `&google=error&message=…`. |
+| DELETE | `/integrations/google` | — | Revokes at Google, deletes stored tokens and synced Google events. `{revoked_at_google}`. |
+| POST | `/integrations/google/calendar/sync` | `max_age?` (seconds) | Pull changes now. `{created, updated, removed, skipped, synced_at, fresh}`. With `max_age`, Google isn't called if the last sync is newer (`fresh: true`). 30 Google calls per 10 minutes. |
+
+Errors: `409 google_not_connected` (feature not connected), `409 google_reauth_required` (grant
+revoked or expired; reconnect), `502 google_error` / `google_not_found` (Google refused or failed).
+
+## Email (Gmail)
+
+| Method | Path | Body / query | Description |
+|---|---|---|---|
+| GET | `/email/threads` | `view` (`inbox`, `needs_reply`, `sent`, `all`), `q?` (Gmail search syntax), `page_token?` | `{items, next_page_token, account_email}`; each item has `subject`, `participants`, `snippet`, `last_message_at`, `unread`, `needs_reply`, `gmail_url`. |
+| GET | `/email/threads/{id}` | — | Messages with `body` (plain text), `html` (sanitised; render only in a sandboxed frame, or `null`), `attachments` (`part_id`, `filename`, `mime_type`, `size`, `inline`), `sender`, `to`, `cc`, `date`, `is_from_me`. |
+| GET | `/email/messages/{message_id}/attachments/{part_id}` | `inline?` | Downloads an attachment (`Content-Disposition: attachment`, `application/octet-stream`). With `inline=true`, PNG/JPEG/GIF/WebP images are served inline (used for images inside an email); other types are still downloads. |
+| POST | `/email/threads/{id}/summary` | `refresh?` | AI summary `{text, model, cached}`. Needs an AI provider. 30 per hour. |
+| POST | `/email/threads/{id}/task` | `due_date?`, `priority?` | Creates a task titled "Email: subject" with a link to the thread. |
+| POST | `/email/send` | `to` (1–20), `cc?`, `subject`, `body`, `reply_to_thread_id?` | **Does not send.** Creates a pending approval showing the full message; approving it sends it. |

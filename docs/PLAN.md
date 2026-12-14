@@ -136,7 +136,7 @@ Each stage ends with: app runs, tests pass, manual browser check, docs updated. 
 - **Exit:** "Remind me to pay electricity bill on the 15th" creates a real reminder; "plan my day" produces a plan from real data; tests use a scripted fake provider to verify the loop, policy and failure reporting.
 - **Done.** Built as planned, except journal summaries and automatic memory extraction from every conversation. The assistant can search the journal and write reflections on request, and it suggests memories (which you confirm) instead of saving them silently. Verified live against Ollama (`qwen3.5:4b`). The Claude adapter is unit-tested but not yet run against the live API.
 
-### Stage 4 — Google integrations
+### Stage 4 — Google integrations — **Built (untested against real Google; needs OAuth credentials)**
 - Google OAuth (connect/disconnect, scopes per feature, encrypted tokens, refresh).
 - Gmail: inbox list, search, thread view + AI summary, "needs reply" detection, draft, send-after-approval, email → task, follow-up reminders.
 - Google Calendar: two-way sync (incremental sync tokens), conflicts surfaced, external edits only via approval.

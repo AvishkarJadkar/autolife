@@ -69,3 +69,21 @@ export type MemoryList = Schemas["MemoryList"];
 export type MemoryCreate = Schemas["MemoryCreate"];
 export type MemoryUpdate = Schemas["MemoryUpdate"];
 export type MemoryKind = NonNullable<MemoryCreate["kind"]>;
+
+export type Integrations = Schemas["IntegrationsOut"];
+export type GoogleIntegration = Schemas["GoogleIntegrationOut"];
+export type GoogleAccount = Schemas["GoogleAccountOut"];
+export type GoogleFeature = Schemas["GoogleConnectIn"]["features"][number];
+export type CalendarSyncResult = Schemas["CalendarSyncOut"];
+
+export type EmailView = "inbox" | "needs_reply" | "sent" | "all";
+export type ThreadList = Schemas["ThreadListOut"];
+export type ThreadSummary = Schemas["ThreadSummaryOut"];
+export type ThreadDetail = Schemas["ThreadDetailOut"];
+export type EmailMessage = Schemas["EmailMessageOut"];
+export type ThreadSummaryText = Schemas["ThreadSummaryTextOut"];
+export type SendEmail = Schemas["SendEmailIn"];
+
+export type AISettings = Schemas["AISettingsOut"];
+export type AIModelInput = Schemas["AIModelIn"];
+export type AITestResult = Schemas["AITestOut"];

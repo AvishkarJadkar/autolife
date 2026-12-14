@@ -46,6 +46,25 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     openai_base_url: str = "https://api.openai.com/v1"
+    # Sent as reasoning_effort when set. "none" turns off the long hidden "thinking" of local
+    # reasoning models (e.g. Qwen 3.5 on Ollama), which otherwise makes replies take minutes.
+    # Leave empty for models that don't accept the parameter.
+    openai_reasoning_effort: str | None = None
+    # Users can connect their own model (Settings → AI model). May its URL point at private or
+    # localhost addresses? Default: yes in development (Ollama on this machine), no in production
+    # (it would let users make the server call internal services).
+    ai_user_urls_allow_private: bool | None = None
+
+    # ── Google (Gmail + Calendar) ──────────────────────────────
+    # OAuth web client from Google Cloud Console. Without it, Google features show "requires setup".
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    # Must be registered on the OAuth client.
+    # Default: {APP_BASE_URL}/api/v1/integrations/google/callback
+    google_redirect_uri: str | None = None
+    # Fernet key(s) for OAuth tokens at rest; comma-separated, newest first, for rotation.
+    token_encryption_key: SecretStr | None = None
+    google_calendar_sync_minutes: int = 1
 
     session_cookie_name: str = "autolife_session"
     csrf_cookie_name: str = "autolife_csrf"
@@ -63,6 +82,16 @@ class Settings(BaseSettings):
         if self.ai_model:
             return self.ai_model
         return {"anthropic": "claude-opus-5-5"}.get(self.ai_provider)
+
+    @property
+    def google_configured(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
+
+    @property
+    def resolved_google_redirect_uri(self) -> str:
+        return self.google_redirect_uri or (
+            f"{self.app_base_url.rstrip('/')}/api/v1/integrations/google/callback"
+        )
 
     @property
     def is_production(self) -> bool:

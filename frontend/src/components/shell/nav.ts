@@ -29,7 +29,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: "/tasks", label: "Tasks", icon: CheckSquare, description: "Everything you need to get done", available: true, keywords: ["todo"] },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, description: "Your schedule and free time", available: true, keywords: ["events", "schedule"] },
   { href: "/reminders", label: "Reminders", icon: Bell, description: "Never miss what matters", available: true },
-  { href: "/email", label: "Email", icon: Mail, description: "Inbox triage and drafted replies", available: false, keywords: ["gmail", "inbox"] },
+  { href: "/email", label: "Email", icon: Mail, description: "Inbox triage and drafted replies", available: true, keywords: ["gmail", "inbox"] },
   { href: "/journal", label: "Journal", icon: NotebookPen, description: "Reflect, write and remember", available: true, keywords: ["notes"] },
   { href: "/goals", label: "Goals & Habits", icon: Target, description: "Long-term goals and daily habits", available: true, keywords: ["habits"] },
   { href: "/memory", label: "Memory", icon: Brain, description: "What your assistant knows about you", available: true, keywords: ["personal"] },

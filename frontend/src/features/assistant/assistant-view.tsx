@@ -31,6 +31,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -170,19 +171,14 @@ function NotConfigured({ message }: { message: string }) {
           description={message}
           className="py-0"
         />
-        <div className="bg-muted/50 text-muted-foreground grid gap-2 rounded-xl border p-4 text-xs">
-          <p>Add one of these to the server&apos;s <code className="text-foreground">.env</code> and restart the API:</p>
-          <pre className="bg-background text-foreground overflow-x-auto rounded-md border p-3 leading-5">
-{`# Claude (Anthropic)
-AI_PROVIDER=anthropic
-ANTHROPIC_API_KEY=...
-
-# Or a local model with Ollama
-AI_PROVIDER=openai
-OPENAI_BASE_URL=http://localhost:11434/v1
-AI_MODEL=qwen3.5:4b`}
-          </pre>
-          <p>Everything else in AutoLife works without a model.</p>
+        <div className="grid justify-items-center gap-2 text-center">
+          <Button asChild size="sm">
+            <Link href="/settings?tab=ai">Connect a model</Link>
+          </Button>
+          <p className="text-muted-foreground text-xs">
+            Use Ollama on your computer for free, or your own OpenAI, Claude or Gemini key. Everything else in AutoLife
+            works without a model.
+          </p>
         </div>
       </div>
     </div>

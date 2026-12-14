@@ -8,11 +8,11 @@ from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.prompts import BRIEFING_PROMPT
-from app.ai.provider import get_provider
 from app.ai.types import ChatMessage, ProviderError, TurnComplete
 from app.core.redis import get_redis
 from app.core.timeutil import local_today, utcnow, zone
 from app.schemas.assistant import BriefingOut
+from app.services.ai_settings import get_user_provider
 from app.services.context import UserContext
 from app.services.planning import task_brief
 from app.services.today import build_today
@@ -44,7 +44,7 @@ async def daily_briefing(
                 cached=True,
             )
 
-    provider = get_provider()
+    provider = await get_user_provider(db, ctx.user_id)
     o = await build_today(db, ctx)
     tz = zone(ctx.timezone)
     payload = {

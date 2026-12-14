@@ -18,12 +18,14 @@ import { EventDialog, type EventDialogState } from "./event-dialog";
 import { rangeBounds } from "./layout";
 import { MonthGrid } from "./month-grid";
 import { TimeGrid } from "./time-grid";
+import { useAutoCalendarSync } from "@/features/integrations/api";
 
 type Mode = "day" | "week" | "month";
 const MODES: Mode[] = ["day", "week", "month"];
 
 export function CalendarView() {
   const user = useCurrentUser();
+  useAutoCalendarSync();
   const tz = user.profile.timezone;
   const fmt = user.preferences.time_format;
   const wso = user.preferences.week_starts_on;

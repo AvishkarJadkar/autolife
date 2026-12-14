@@ -10,6 +10,7 @@ from typing import Any
 
 import httpx
 
+from app.ai.provider import ModelConfig
 from app.ai.types import (
     ChatMessage,
     ProviderError,
@@ -101,11 +102,12 @@ _FINISH = {"stop": "end_turn", "tool_calls": "tool_use", "length": "max_tokens"}
 class OpenAICompatProvider:
     name = "openai"
 
-    def __init__(self, settings: Settings, model: str):
-        self.model = model
+    def __init__(self, settings: Settings, config: ModelConfig):
+        self.model = config.model
         self.settings = settings
-        self.base_url = settings.openai_base_url.rstrip("/")
-        key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else ""
+        self.base_url = (config.base_url or "").rstrip("/")
+        self.reasoning_effort = config.reasoning_effort
+        key = config.api_key or ""
         self.headers = {"Authorization": f"Bearer {key}"} if key else {}
 
     async def stream_chat(
@@ -122,6 +124,8 @@ class OpenAICompatProvider:
             "stream": True,
             "max_tokens": max_tokens or self.settings.ai_max_output_tokens,
         }
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
         if tools:
             body["tools"] = [
                 {
@@ -229,23 +233,46 @@ class OpenAICompatProvider:
 
     def _status_error(self, status: int, detail: str) -> ProviderError:
         logger.error("openai-compatible error %s: %s", status, detail)
+        reason = _provider_message(detail)
         if status in (401, 403):
             return ProviderError(
-                "The AI provider rejected the server's API key. Check OPENAI_API_KEY.",
+                "The AI provider rejected the API key. Check the key in Settings → AI model."
+                + (f" ({reason})" if reason else ""),
                 code="ai_auth_failed",
             )
         if status == 404:
             return ProviderError(
-                f"Model {self.model} was not found at {self.base_url}. Check AI_MODEL.",
+                f"Model {self.model} was not found at {self.base_url}. Check the model name."
+                + (f" ({reason})" if reason else ""),
                 code="ai_model_not_found",
             )
         if status == 429:
             return ProviderError(
-                "The AI provider is rate limiting requests. Try again in a minute.",
+                "The AI provider is rate limiting requests. Try again in a minute."
+                + (f" ({reason})" if reason else ""),
                 code="ai_rate_limited",
             )
+        if "reasoning" in reason.lower() and self.reasoning_effort:
+            return ProviderError(
+                f"This model can't skip thinking. Turn off “Skip thinking” in Settings → AI "
+                f"model. ({reason})",
+                code="ai_provider_error",
+            )
         return ProviderError(
-            "The AI provider returned an error. Try again shortly.",
+            f"The AI provider returned an error: {reason}"
+            if reason
+            else "The AI provider returned an error. Try again shortly.",
             code="ai_provider_error",
             retryable=status >= 500,
         )
+
+
+def _provider_message(detail: str) -> str:
+    """The provider's own error text (OpenAI-style {"error": {"message": ...}}), shortened."""
+    try:
+        data = json.loads(detail)
+    except ValueError:
+        return ""
+    err = data.get("error") if isinstance(data, dict) else None
+    msg = err.get("message") if isinstance(err, dict) else err if isinstance(err, str) else None
+    return " ".join(str(msg).split())[:200] if msg else ""

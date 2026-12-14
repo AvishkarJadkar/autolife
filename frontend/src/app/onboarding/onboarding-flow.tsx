@@ -286,7 +286,8 @@ function Wizard({ user }: { user: User }) {
                 <ConnectionRow icon={CalendarDays} name="Google Calendar" description="See your meetings and plan around them." />
               </div>
               <p className="text-muted-foreground text-xs">
-                Google connections aren&apos;t available yet. You&apos;ll find them in Settings → Connected apps once they are.
+                Connect them any time from Settings → Connections. You&apos;ll confirm exactly what AutoLife can access on
+                Google&apos;s own page, and emails are only ever sent after you approve them.
               </p>
             </StepShell>
           )}
@@ -351,7 +352,7 @@ function ConnectionRow({ icon: Icon, name, description }: { icon: typeof Mail; n
         <div className="text-sm font-medium">{name}</div>
         <div className="text-muted-foreground text-xs">{description}</div>
       </div>
-      <Badge variant="secondary">Not available yet</Badge>
+      <Badge variant="secondary">Optional</Badge>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 """Background worker: `python -m app.worker` (run with `uv run python -m app.worker`).
 
-Polls for due reminders every POLL_SECONDS and, hourly, deletes conversations past
-the user's retention period. Several workers can run at once: rows are
+Polls for due reminders every POLL_SECONDS, pulls Google Calendar changes for connected
+accounts every GOOGLE_CALENDAR_SYNC_MINUTES and, hourly, deletes conversations past the
+user's retention period. Several workers can run at once: rows are
 claimed with SKIP LOCKED. Reminders live in Postgres, so nothing is lost if the worker
 restarts; late reminders fire once on startup and are marked late.
 """
@@ -9,17 +10,22 @@ restarts; late reminders fire once on startup and are marked late.
 import asyncio
 import logging
 import signal
+from datetime import timedelta
 
 from app.core.config import get_settings
+from app.core.errors import AppError
 from app.core.logging import configure_logging
 from app.core.redis import close_redis, init_redis
+from app.core.timeutil import utcnow
 from app.db.session import dispose_engine, init_engine, session_scope
 from app.services.conversations import purge_expired_conversations
+from app.services.google_calendar import record_sync_error, sync_all_due, sync_google_calendar
 from app.services.realtime import publish
 from app.services.reminders import dispatch_due_reminders
 
 logger = logging.getLogger("app.worker")
 HOUSEKEEPING_SECONDS = 3600
+CALENDAR_CHECK_SECONDS = 30
 
 
 async def tick() -> int:
@@ -39,6 +45,28 @@ async def housekeeping() -> None:
         logger.info("deleted %d conversation(s) past their retention period", purged)
 
 
+async def sync_calendars(every_minutes: int) -> int:
+    """Pull Google Calendar changes for accounts not synced in the last `every_minutes`.
+    Each account syncs in its own transaction, so one failure doesn't block the others."""
+    async with session_scope() as db:
+        due = await sync_all_due(db, utcnow() - timedelta(minutes=every_minutes))
+    synced = 0
+    for user_id in due:
+        try:
+            async with session_scope() as db:
+                await sync_google_calendar(db, user_id)
+            synced += 1
+        except AppError as exc:
+            logger.warning("Google Calendar sync failed for %s: %s", user_id, exc.message)
+            async with session_scope() as db:
+                await record_sync_error(db, user_id, exc.message)
+        except Exception:
+            logger.exception("Google Calendar sync crashed for %s", user_id)
+            async with session_scope() as db:
+                await record_sync_error(db, user_id, "Sync failed because of an internal error.")
+    return synced
+
+
 async def run() -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
@@ -53,12 +81,21 @@ async def run() -> None:
             pass
     logger.info("worker started (poll every %ss)", settings.worker_poll_seconds)
     last_housekeeping = 0.0
+    last_calendar = 0.0
     try:
         while not stop.is_set():
             try:
                 await tick()
             except Exception:
                 logger.exception("reminder dispatch failed; retrying next tick")
+            if settings.google_configured and (
+                loop.time() - last_calendar >= CALENDAR_CHECK_SECONDS
+            ):
+                last_calendar = loop.time()
+                try:
+                    await sync_calendars(settings.google_calendar_sync_minutes)
+                except Exception:
+                    logger.exception("calendar sync round failed; retrying next minute")
             if loop.time() - last_housekeeping >= HOUSEKEEPING_SECONDS:
                 last_housekeeping = loop.time()
                 try:

@@ -42,6 +42,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatClock, formatDuration, formatLongDate, greetingFor, timeToMinutes, zonedParts } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Task, TodayOverview } from "@/types";
+import { useAutoCalendarSync } from "@/features/integrations/api";
 
 const PRIORITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 } as const;
 
@@ -51,6 +52,7 @@ export function useToday() {
 
 export function HomeDashboard() {
   const user = useCurrentUser();
+  useAutoCalendarSync();
   const now = useNow();
   const tz = user.profile.timezone;
   const fmt = user.preferences.time_format;
