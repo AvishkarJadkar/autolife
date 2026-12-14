@@ -498,5 +498,4 @@ See [`docs/PLAN.md`](docs/PLAN.md) for details.
 
 ## License
 
-No license has been chosen yet, so all rights are reserved by the author. Add a `LICENSE` file
-before distributing the project or accepting outside contributions.
+Released under the [MIT License](LICENSE).
