@@ -141,7 +141,7 @@ async def test_free_slots_respect_working_hours(authed):
 
 
 async def _dispatch(now):
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         return await dispatch_due_reminders(db, now=now)
 
 

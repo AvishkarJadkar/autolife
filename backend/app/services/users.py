@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Settings
 from app.core.errors import AppError, AuthenticationError
 from app.core.security import verify_password
 from app.models import User
@@ -18,7 +19,7 @@ logger = logging.getLogger(__name__)
 _NULLABLE_PROFILE_FIELDS = {"lifestyle", "work_start", "work_end"}
 
 
-def serialize_user(user: User) -> UserOut:
+def serialize_user(user: User, settings: Settings) -> UserOut:
     return UserOut.model_validate(
         {
             "id": user.id,
@@ -26,6 +27,8 @@ def serialize_user(user: User) -> UserOut:
             "created_at": user.created_at,
             "onboarding_completed_at": user.onboarding_completed_at,
             "has_password": user.password_hash is not None,
+            "email_verified": user.email_verified_at is not None,
+            "email_delivery_available": settings.smtp_configured,
             "profile": user.profile,
             "preferences": user.preferences,
         }
@@ -67,8 +70,17 @@ class UserService:
             )
         return user
 
-    async def update_preferences(self, user: User, data: PreferencesUpdate) -> User:
+    async def update_preferences(
+        self, user: User, data: PreferencesUpdate, *, email_available: bool
+    ) -> User:
         changes = data.model_dump(exclude_unset=True, exclude_none=True)
+        if changes.get("notify_email") and not user.preferences.notify_email:
+            if not email_available:
+                raise AppError(
+                    "Email delivery isn't set up on this server", code="email_unavailable"
+                )
+            if user.email_verified_at is None:
+                raise AppError("Verify your email address first", code="email_unverified")
         for key, value in changes.items():
             setattr(user.preferences, key, value)
         await self.db.flush()

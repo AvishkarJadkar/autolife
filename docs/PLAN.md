@@ -154,7 +154,15 @@ Original scope:
 - Permissions page: per-tool autonomy and revocation; activity log viewer.
 - **Exit:** scheduled weekly review runs in the worker and lands as a notification + report; approval-gated steps pause and resume correctly.
 
-### Stage 6 — Polish & hardening
+### Stage 6 — Polish & hardening — **Done**
+- Done: data export (Settings → Account), phone layouts checked page by page at 375 px.
+- Done: Playwright suite (27 tests) including axe accessibility scans of every page, and the fixes they found (control names, contrast, keyboard access to the calendar).
+- Done: Docker images, Compose stack with Caddy HTTPS, deployment guide (`docs/DEPLOYMENT.md`); verified end to end on localhost.
+- Done: email notifications over SMTP with address confirmation; verified against a local SMTP server (no commercial provider tried yet).
+- Done: Postgres row-level security (role `autolife_app`, owner-only policies on every personal table, signed-in work runs under it).
+- Later: Vitest component tests; performance profiling under realistic data volumes; a deployment on a real domain.
+
+Original scope:
 - Accessibility pass (keyboard, focus, ARIA, contrast), responsive/mobile layouts, performance (query caching, pagination, indexes), Postgres RLS, security review, data export (JSON zip) and account deletion, Playwright smoke tests, deployment docs (Docker images; e.g. Vercel + Fly/Render + managed Postgres/Redis).
 
 ## 7. Testing strategy

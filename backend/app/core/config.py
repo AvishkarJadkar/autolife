@@ -70,6 +70,19 @@ class Settings(BaseSettings):
     token_encryption_key: SecretStr | None = None
     google_calendar_sync_minutes: int = 1
 
+    # ── Email (SMTP) ───────────────────────────────────────────
+    # Outgoing mail for address verification and email notifications. Without SMTP_HOST and
+    # SMTP_FROM, email notifications are unavailable and the setting says so.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    # starttls (port 587), ssl (port 465) or none (local test servers only)
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    # Sender, e.g. "Autolife <no-reply@example.com>"
+    smtp_from: str | None = None
+    smtp_timeout_seconds: float = 20
+
     session_cookie_name: str = "autolife_session"
     csrf_cookie_name: str = "autolife_csrf"
     csrf_header_name: str = "X-CSRF-Token"
@@ -96,6 +109,10 @@ class Settings(BaseSettings):
         return self.google_redirect_uri or (
             f"{self.app_base_url.rstrip('/')}/api/v1/integrations/google/callback"
         )
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(self.smtp_host and self.smtp_from)
 
     @property
     def is_production(self) -> bool:

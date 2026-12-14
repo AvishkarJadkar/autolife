@@ -1,0 +1,9 @@
+node_modules
+.next
+e2e
+test-results
+playwright-report
+blob-report
+openapi.tmp.json
+.env
+.env.*

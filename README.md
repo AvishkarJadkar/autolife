@@ -64,10 +64,10 @@ real data, but never takes a consequential action without your approval.
 | **Goals & Habits** | Goals with milestones and linked tasks, progress computed from both; daily and weekly habits with streaks and history; **Plan with AI** for any goal. |
 | **Memory** | What the assistant knows about you (people, preferences, projects, dates): searchable, editable and deletable. |
 | **Automations** | Built-in multi-step workflows with schedules, live step-by-step progress, approvals, questions and a run history. |
-| **Settings** | Profile, timezone and working hours, appearance (light and dark), notifications, AI model, per-action permissions, connected apps, full activity log, sessions and security, conversation retention, account deletion. |
+| **Settings** | Profile, timezone and working hours, appearance (light and dark), notifications, AI model, per-action permissions, connected apps, full activity log, sessions and security, conversation retention, data download and account deletion. |
 
 Also included: a global command menu (**Ctrl/⌘ + K**), in-app and browser notifications pushed
-live over Server-Sent Events, a collapsible sidebar and guided onboarding (connecting Google is
+live over Server-Sent Events, email notifications (when SMTP is configured), a collapsible sidebar and guided onboarding (connecting Google is
 optional).
 
 ## Architecture
@@ -264,6 +264,22 @@ frontend.
 | `TOKEN_ENCRYPTION_KEY` | Fernet key(s) encrypting Google tokens and users' AI API keys. Comma-separate to rotate (newest first). |
 | `GOOGLE_CALENDAR_SYNC_MINUTES` | Background Calendar pull interval in the worker (default 1). |
 
+### Email (optional)
+
+| Variable | Purpose |
+|---|---|
+| `SMTP_HOST` / `SMTP_PORT` | Your mail provider's SMTP server (default port 587). |
+| `SMTP_SECURITY` | `starttls` (587, default), `ssl` (465) or `none` (local test servers only). |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | SMTP credentials, if your provider needs them. |
+| `SMTP_FROM` | Sender, e.g. `Autolife <no-reply@yourdomain.com>`. |
+
+With SMTP configured, users can confirm their address (a signed link, valid for 24 hours) and then
+turn on **Settings → Preferences → Email**. The worker then emails each new reminder, event
+reminder and automation update. It retries failures with back-off, gives up after 5 attempts and
+never sends anything more than 6 hours old. Without SMTP the setting says email isn't available.
+Delivery was checked end to end against a local SMTP server (Mailpit). A commercial provider has
+not been tried from this repository yet.
+
 ## AI models
 
 The AI features (assistant, daily briefing, email summaries, automations) use the first model
@@ -403,6 +419,16 @@ did, filterable by area and by who did it.
   unknown emails.
 - **Authorisation:** every personal table carries `user_id` with `ON DELETE CASCADE`; repositories
   always filter by it. AI tool calls go through the same services and checks as the UI.
+- **Row-level security:** Postgres enforces the same isolation on its own. Every signed-in
+  request, every assistant turn and every automation step runs as the limited role
+  `autolife_app` for that one user, so even a query that forgot its `user_id` filter sees and
+  changes only that user's rows, and a query with no user sees nothing. Only sign-up, sign-in,
+  the session lookup, confirmation links and the worker's queue scans run as the owner. This
+  protects against bugs in the app; it isn't a defence against SQL injection, which the ORM's
+  bound parameters handle. Details in `backend/app/db/rls.py`.
+- **Data export:** Settings → Account → Download my data gives a ZIP of everything stored about
+  you (JSON per table, the journal as Markdown). It never includes password hashes, session or
+  OAuth tokens or encrypted keys.
 - **Approvals:** consequential actions never run without your explicit approval, and approved
   payloads are validated again before they run.
 - **Secrets:** Google tokens and users' AI keys are encrypted with Fernet (key rotation supported)
@@ -418,6 +444,9 @@ did, filterable by area and by who did it.
   `nosniff`, a strict referrer policy and (in production) HSTS are sent.
 - **Audit log:** sign-ins, failed sign-ins, password changes, session revocations and changes
   made by you or the assistant are recorded in `activity_logs`.
+- **Email:** notifications go only to addresses their owner confirmed through a signed,
+  expiring link, which closes the "sign up with someone else's address" spam route. Header
+  values are sanitised, and the HTML is escaped.
 - **Account deletion** removes all of a user's data, revokes Google access and clears cached
   email.
 
@@ -434,7 +463,15 @@ uv run ruff check . && uv run ruff format --check .
 # Frontend
 cd frontend
 npm run typecheck && npm run lint && npm run build
+
+# End-to-end browser tests (app running on :3000 with its backend)
+npx playwright install chromium   # once
+npm run test:e2e
 ```
+
+The browser suite (Playwright) signs up throwaway users and covers sign-up, onboarding and
+sign-in, tasks, permissions, the data download, an accessibility scan (axe, WCAG 2.1 AA) of every
+page and phone-width layouts. Point it elsewhere with `E2E_BASE_URL`.
 
 The backend suite runs against real PostgreSQL and Redis. It uses an in-process fake of Google's
 APIs (`tests/fake_google.py`) and a scripted LLM (`tests/fake_llm.py`), so it needs no
@@ -448,6 +485,9 @@ uv run alembic revision --autogenerate -m "describe the change"   # after editin
 uv run alembic upgrade head
 uv run alembic check                                              # fails if models and migrations drift
 ```
+
+A migration that creates a table must also give it a row-level security policy (see
+`backend/app/db/rls.py`); `tests/test_rls.py` fails otherwise.
 
 ### Regenerating frontend API types
 
@@ -479,18 +519,20 @@ All endpoints live under `/api/v1`. Errors share one shape:
 
 ## Deployment
 
-Detailed deployment guides (container images, managed services) are planned for Stage 6. A
-production setup today needs:
+Production images and a ready-to-run stack are included. The full guide, covering a single server
+and container platforms, with backups, scaling and a checklist, is in
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-1. `APP_ENV=production`, a strong `SECRET_KEY` and a `TOKEN_ENCRYPTION_KEY`.
-2. Managed PostgreSQL 16 and Redis 7 with passwords and TLS; run `alembic upgrade head` on each
-   deploy.
-3. The API (`uvicorn app.main:app`) and **at least one worker** (`python -m app.worker`).
-4. The frontend built and served with `npm run build && npm run start` (never `npm run dev`),
-   with `BACKEND_URL` pointing at the API's internal address.
-5. HTTPS in front of the frontend, and `TRUSTED_PROXIES` including your load balancer.
-6. For Google: a redirect URI on your public domain, and Google's verification if the app is
-   public.
+The quickest route is one server with Docker Compose. Caddy terminates HTTPS and gets the
+certificate for your domain automatically:
+
+```bash
+cp deploy/production.env.example .env.production   # set DOMAIN and the secrets
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+```
+
+This starts Caddy, the web server, the API, a worker and Postgres and Redis, which are private
+to the stack. Database migrations run before the API and worker start.
 
 ## Project status and roadmap
 
@@ -501,7 +543,7 @@ production setup today needs:
 | 3. AI intelligence | Assistant with tool calling and approvals, day planning, weekly review, memory, daily briefing, bring-your-own model | ✅ Done |
 | 4. Google integrations | OAuth, Gmail, two-way Google Calendar sync, approval-gated sending | ✅ Done, verified against real Google |
 | 5. Automation | Workflow engine, schedules, approval and question gates, run history, four built-in workflows, per-action permissions and the activity log | ✅ Done |
-| 6. Polish | Accessibility, performance, Postgres row-level security, data export, end-to-end tests, deployment guides | Planned |
+| 6. Polish | Data export, phone layouts, accessibility fixes, end-to-end and accessibility tests, Docker deployment, email notifications, Postgres row-level security | ✅ Done |
 
 See [`docs/PLAN.md`](docs/PLAN.md) for details.
 

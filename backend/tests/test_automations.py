@@ -108,7 +108,7 @@ async def test_workflows_listed_off_by_default_and_schedulable(authed, no_ai):
 async def test_scheduler_starts_due_workflows_once(authed, no_ai):
     await setup_user(authed)
     await authed.patch(f"{API}/automations/weekly_review", json={"enabled": True})
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         await db.execute(
             update(AutomationWorkflow)
             .where(AutomationWorkflow.kind == "weekly_review")
@@ -118,7 +118,7 @@ async def test_scheduler_starts_due_workflows_once(authed, no_ai):
     assert await engine.schedule_due() == 0  # next time moved to the future
     runs = (await authed.get(f"{API}/automations/runs")).json()
     assert len(runs) == 1 and runs[0]["trigger"] == "schedule"
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         wf = (
             await db.execute(
                 select(AutomationWorkflow).where(AutomationWorkflow.kind == "weekly_review")
@@ -394,7 +394,7 @@ async def test_stale_running_run_is_recovered(authed, no_ai):
     run_id = r.json()["id"]
     claimed = await engine.claim_next()  # a worker claims it, then dies
     assert str(claimed) == run_id
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         await db.execute(
             update(AutomationRun)
             .where(AutomationRun.id == claimed)

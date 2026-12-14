@@ -31,13 +31,19 @@ Errors always look like:
 | GET | `/auth/sessions` | — | Active sessions; `current: true` marks this one. |
 | DELETE | `/auth/sessions/{id}` | — | Revoke one of your sessions. |
 | POST | `/auth/sessions/revoke-others` | — | Revoke every session except this one. |
+| POST | `/auth/verify-email` | `token` | Confirms the address from a verification link. Works signed out; 400 `invalid_token` if tampered, expired or for another address. |
+
+`/auth/me` (and every response that returns the user) includes `email_verified` and
+`email_delivery_available` (SMTP configured on this server).
 
 ## Me
 
 | Method | Path | Body | Description |
 |---|---|---|---|
 | PATCH | `/me/profile` | any of `display_name, timezone, locale, lifestyle, focus_areas, work_start, work_end` | Partial update. `null` clears `lifestyle`/working hours. |
-| PATCH | `/me/preferences` | any of `theme, week_starts_on, time_format, notify_in_app, notify_browser, notify_email, daily_briefing, ai_autonomy` | Partial update. |
+| PATCH | `/me/preferences` | any of `theme, week_starts_on, time_format, notify_in_app, notify_browser, notify_email, daily_briefing, ai_autonomy` | Partial update. Turning `notify_email` on needs SMTP (400 `email_unavailable`) and a confirmed address (400 `email_unverified`). |
+| POST | `/me/email/verification` | — | Emails a confirmation link (3 per hour). 400 `already_verified`, `email_unavailable` or `email_send_failed`. |
+| GET | `/me/export` | — | ZIP of all your data (JSON per table, journal as Markdown, manifest). Never includes password hashes, session or OAuth tokens or encrypted keys. 5 per hour. |
 | POST | `/me/onboarding/complete` | — | Idempotent. |
 | GET | `/me/activity?scope=all\|security` | — | Latest 50 audit events; `security` returns only `auth.*` events. |
 | DELETE | `/me` | `password, confirm: "DELETE"` | Permanently deletes the account and all data. |

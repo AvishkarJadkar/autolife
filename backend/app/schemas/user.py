@@ -53,6 +53,10 @@ class UserOut(APIModel):
     created_at: datetime
     onboarding_completed_at: datetime | None
     has_password: bool
+    # The address was confirmed through a verification link (needed for email notifications).
+    email_verified: bool
+    # This server can send email (SMTP configured).
+    email_delivery_available: bool
     profile: ProfileOut
     preferences: PreferencesOut
 

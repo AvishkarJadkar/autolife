@@ -1,6 +1,8 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { toast } from "sonner";
 import { SettingRow, SettingsCard } from "@/components/settings/section";
 import { ThemePicker } from "@/components/settings/theme-picker";
@@ -9,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useUpdatePreferences } from "@/hooks/use-user";
+import { ApiError, api } from "@/lib/api";
 import { WEEKDAYS } from "@/lib/profile-options";
 import type { PreferencesUpdate, Theme } from "@/types";
 
@@ -93,12 +96,7 @@ export function PreferencesSection() {
           htmlFor="pref-browser"
           control={<Switch id="pref-browser" checked={prefs.notify_browser} onCheckedChange={toggleBrowserNotifications} />}
         />
-        <SettingRow
-          title="Email"
-          description="Important reminders sent to your inbox, once email delivery is configured on this server."
-          htmlFor="pref-email"
-          control={<Switch id="pref-email" checked={prefs.notify_email} onCheckedChange={(v) => save({ notify_email: v })} />}
-        />
+        <EmailNotificationsRow />
       </SettingsCard>
 
       <SettingsCard title="Assistant">
@@ -143,3 +141,72 @@ export function PreferencesSection() {
     </div>
   );
 }
+
+function EmailNotificationsRow() {
+  const user = useCurrentUser();
+  const update = useUpdatePreferences();
+  const [sending, setSending] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const on = user.preferences.notify_email;
+
+  let description: string;
+  let canTurnOn = true;
+  if (!user.email_delivery_available) {
+    canTurnOn = false;
+    description = "Not available: email delivery isn't set up on this server.";
+  } else if (!user.email_verified) {
+    canTurnOn = false;
+    description = sentTo
+      ? `We sent a confirmation link to ${sentTo}. Open it, then come back here.`
+      : `Reminders and automation updates sent to ${user.email}. Confirm the address first.`;
+  } else {
+    description = `Reminders and automation updates sent to ${user.email}.`;
+  }
+
+  async function sendLink() {
+    setSending(true);
+    try {
+      await api("/me/email/verification", { method: "POST" });
+      setSentTo(user.email);
+      toast.success("Confirmation email sent.");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Couldn't send the email.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <SettingRow
+      title="Email"
+      description={description}
+      htmlFor="pref-email"
+      control={
+        <div className="flex items-center gap-3">
+          {user.email_delivery_available && !user.email_verified && (
+            <Button variant="outline" size="sm" onClick={sendLink} disabled={sending}>
+              {sending && <Loader2 className="animate-spin" />}
+              {sentTo ? "Send again" : "Confirm address"}
+            </Button>
+          )}
+          <Switch
+            id="pref-email"
+            checked={on}
+            disabled={update.isPending || (!on && !canTurnOn)}
+            onCheckedChange={(v) =>
+              update.mutate(
+                { notify_email: v },
+                {
+                  onSuccess: () => toast.success(v ? "Email notifications on." : "Email notifications off."),
+                  onError: (err) =>
+                    toast.error(err instanceof ApiError ? err.message : "Couldn't save. Please try again."),
+                },
+              )
+            }
+          />
+        </div>
+      }
+    />
+  );
+}
+

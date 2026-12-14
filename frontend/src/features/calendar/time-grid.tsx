@@ -93,7 +93,13 @@ export function TimeGrid({
         })}
       </div>
       {/* Hours */}
-      <div ref={scroller} className="relative max-h-[calc(100vh-17rem)] min-h-[420px] overflow-y-auto">
+      <div
+        ref={scroller}
+        role="region"
+        aria-label="Hours"
+        tabIndex={0}
+        className="focus-visible:ring-ring/50 relative max-h-[calc(100vh-17rem)] min-h-[420px] overflow-y-auto outline-none focus-visible:ring-3"
+      >
         <div className="grid" style={{ gridTemplateColumns: cols, height: 24 * HOUR_PX }}>
           <div className="relative">
             {Array.from({ length: 24 }, (_, h) => (

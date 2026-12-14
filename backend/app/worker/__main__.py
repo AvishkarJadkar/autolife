@@ -14,13 +14,15 @@ import signal
 from datetime import timedelta
 
 from app.automation import engine as automations
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging
+from app.core.mailer import get_mailer_for
 from app.core.redis import close_redis, init_redis
 from app.core.timeutil import utcnow
 from app.db.session import dispose_engine, init_engine, session_scope
 from app.services.conversations import purge_expired_conversations
+from app.services.email_notifications import deliver_pending
 from app.services.google_calendar import record_sync_error, sync_all_due, sync_google_calendar
 from app.services.realtime import publish
 from app.services.reminders import dispatch_due_reminders
@@ -47,7 +49,7 @@ async def run_automations(stop: asyncio.Event) -> None:
 
 
 async def tick() -> int:
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         fired = await dispatch_due_reminders(db)
     # Publish only after the transaction committed.
     for user_id, notification in fired:
@@ -55,9 +57,15 @@ async def tick() -> int:
     return len(fired)
 
 
+async def send_emails(settings: Settings) -> int:
+    """Email copies of new notifications (see app.services.email_notifications)."""
+    async with session_scope(system=True) as db:
+        return await deliver_pending(db, settings, get_mailer_for(settings))
+
+
 async def housekeeping() -> None:
     """Hourly: delete conversations past each user's retention period."""
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         purged = await purge_expired_conversations(db)
     if purged:
         logger.info("deleted %d conversation(s) past their retention period", purged)
@@ -66,21 +74,21 @@ async def housekeeping() -> None:
 async def sync_calendars(every_minutes: int) -> int:
     """Pull Google Calendar changes for accounts not synced in the last `every_minutes`.
     Each account syncs in its own transaction, so one failure doesn't block the others."""
-    async with session_scope() as db:
+    async with session_scope(system=True) as db:
         due = await sync_all_due(db, utcnow() - timedelta(minutes=every_minutes))
     synced = 0
     for user_id in due:
         try:
-            async with session_scope() as db:
+            async with session_scope(user_id=user_id) as db:
                 await sync_google_calendar(db, user_id)
             synced += 1
         except AppError as exc:
             logger.warning("Google Calendar sync failed for %s: %s", user_id, exc.message)
-            async with session_scope() as db:
+            async with session_scope(user_id=user_id) as db:
                 await record_sync_error(db, user_id, exc.message)
         except Exception:
             logger.exception("Google Calendar sync crashed for %s", user_id)
-            async with session_scope() as db:
+            async with session_scope(user_id=user_id) as db:
                 await record_sync_error(db, user_id, "Sync failed because of an internal error.")
     return synced
 
@@ -98,6 +106,8 @@ async def run() -> None:
         except NotImplementedError:  # Windows: Ctrl+C raises KeyboardInterrupt instead
             pass
     logger.info("worker started (poll every %ss)", settings.worker_poll_seconds)
+    if not settings.smtp_configured:
+        logger.info("SMTP isn't configured: email notifications are off")
     last_housekeeping = 0.0
     last_calendar = 0.0
     last_schedule = 0.0
@@ -108,6 +118,10 @@ async def run() -> None:
                 await tick()
             except Exception:
                 logger.exception("reminder dispatch failed; retrying next tick")
+            try:
+                await send_emails(settings)
+            except Exception:
+                logger.exception("email delivery failed; retrying next tick")
             if loop.time() - last_schedule >= AUTOMATION_SCHEDULE_SECONDS:
                 last_schedule = loop.time()
                 try:

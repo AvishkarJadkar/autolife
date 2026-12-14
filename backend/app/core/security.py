@@ -1,5 +1,6 @@
 """Password hashing and opaque token helpers."""
 
+import base64
 import hashlib
 import hmac
 import secrets
@@ -38,3 +39,36 @@ def hash_token(token: str, secret: str) -> str:
 
 def constant_time_equals(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode(), b.encode())
+
+
+# ── Email verification links ─────────────────────────────────────
+# Stateless: "<user id>.<expiry>.<signature>", signed with SECRET_KEY over the user id, the
+# address being verified and the expiry. Verifying the address marks it verified once; a link
+# for an old address or past its expiry is rejected.
+EMAIL_TOKEN_TTL_SECONDS = 24 * 3600
+
+
+def _email_signature(user_id: str, email: str, expires: int, secret: str) -> str:
+    msg = f"verify-email:{user_id}:{email.lower()}:{expires}".encode()
+    digest = hmac.new(secret.encode(), msg, hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+
+
+def make_email_token(user_id: str, email: str, secret: str, now: float) -> str:
+    expires = int(now) + EMAIL_TOKEN_TTL_SECONDS
+    return f"{user_id}.{expires}.{_email_signature(user_id, email, expires, secret)}"
+
+
+def parse_email_token(token: str) -> tuple[str, int, str] | None:
+    parts = token.strip().split(".")
+    if len(parts) != 3 or not parts[1].isdigit():
+        return None
+    return parts[0], int(parts[1]), parts[2]
+
+
+def email_token_valid(
+    user_id: str, email: str, expires: int, signature: str, secret: str, now: float
+) -> bool:
+    if expires < now:
+        return False
+    return hmac.compare_digest(signature, _email_signature(user_id, email, expires, secret))

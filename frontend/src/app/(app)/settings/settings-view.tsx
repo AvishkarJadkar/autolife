@@ -26,7 +26,8 @@ export function SettingsView() {
     <Page className="max-w-3xl">
       <PageHeader title="Settings" description="Manage your profile, preferences, permissions, connected apps and account." />
       <Tabs value={tab} onValueChange={(v) => router.replace(`${pathname}?tab=${v}`, { scroll: false })}>
-        <TabsList className="mb-6">
+        <div className="-mx-1 mb-6 overflow-x-auto px-1 [scrollbar-width:none]">
+        <TabsList className="w-max">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="preferences">Preferences</TabsTrigger>
           <TabsTrigger value="ai">AI model</TabsTrigger>
@@ -36,6 +37,7 @@ export function SettingsView() {
           <TabsTrigger value="security">Security</TabsTrigger>
           <TabsTrigger value="account">Account</TabsTrigger>
         </TabsList>
+        </div>
         <TabsContent value="profile"><ProfileSection /></TabsContent>
         <TabsContent value="preferences"><PreferencesSection /></TabsContent>
         <TabsContent value="ai"><AIModelSection /></TabsContent>

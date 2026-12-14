@@ -76,7 +76,8 @@ export function SidebarContent({
           onNavigate?.();
           open();
         }}
-        aria-label="Search and commands"
+        aria-label={collapsed ? "Search and commands" : undefined}
+        aria-keyshortcuts="Control+K Meta+K"
         className={cn(
           "text-muted-foreground hover:text-foreground bg-background hover:bg-muted/60 flex h-8 items-center gap-2 rounded-lg border px-2 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
           collapsed && "justify-center px-0",

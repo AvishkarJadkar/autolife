@@ -39,8 +39,16 @@ export function AccountSection() {
         </dl>
       </SettingsCard>
       <SettingsCard
+        title="Your data"
+        description="Download a copy of everything Autolife stores about you: tasks, calendar, journal (also as Markdown), goals, memories, conversations, automations and the activity log. Passwords and access tokens are never included."
+      >
+        <div>
+          <ExportButton />
+        </div>
+      </SettingsCard>
+      <SettingsCard
         title="Delete account"
-        description="Permanently delete your account and everything in it. This cannot be undone."
+        description="Permanently delete your account and everything in it. This cannot be undone. Download your data first if you want to keep it."
         className="border-destructive/30"
       >
         <div>
@@ -48,6 +56,44 @@ export function AccountSection() {
         </div>
       </SettingsCard>
     </div>
+  );
+}
+
+function ExportButton() {
+  const [pending, setPending] = useState(false);
+
+  async function download() {
+    setPending(true);
+    try {
+      const res = await fetch("/api/v1/me/export", { credentials: "same-origin" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error?.message ?? "Couldn't prepare your export. Please try again.");
+      }
+      const blob = await res.blob();
+      const name =
+        /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "autolife-export.zip";
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success("Your data is downloading.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't prepare your export.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Button variant="outline" onClick={download} disabled={pending}>
+      {pending && <Loader2 className="animate-spin" />}
+      {pending ? "Preparing…" : "Download my data"}
+    </Button>
   );
 }
 
