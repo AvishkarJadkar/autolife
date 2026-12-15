@@ -40,7 +40,7 @@ export function LoginForm() {
   return (
     <div className="grid gap-6">
       <div className="grid gap-1.5">
-        <h1 className="text-xl font-semibold">Welcome back</h1>
+        <h1 className="font-display text-[2rem] leading-tight">Welcome back</h1>
         <p className="text-muted-foreground text-sm">Sign in to continue to your workspace.</p>
       </div>
       <form onSubmit={onSubmit} className="grid gap-4" noValidate>

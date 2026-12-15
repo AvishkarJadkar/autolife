@@ -197,7 +197,9 @@ uv run python -m app.worker
 ```
 
 Without the worker, reminders aren't delivered, automations don't run and Google Calendar doesn't
-sync in the background.
+sync in the background. The worker writes a heartbeat to Redis every couple of seconds; when it's
+missing, the Automations and Reminders pages say the worker isn't running
+(`GET /api/v1/automations/worker`).
 
 ### 5. Run the frontend (third terminal)
 

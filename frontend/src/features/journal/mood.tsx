@@ -32,7 +32,7 @@ export function MoodPicker({ value, onChange }: { value: number | null; onChange
             onClick={() => onChange(active ? null : m.value)}
             className={cn(
               "flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              active ? "bg-foreground text-background border-transparent" : "text-muted-foreground hover:text-foreground",
+              active ? "bg-primary text-primary-foreground border-transparent" : "text-muted-foreground hover:text-foreground",
             )}
           >
             <Icon className="size-3.5" />

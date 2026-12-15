@@ -49,17 +49,17 @@ export function TimeGrid({
   const cols = `3.5rem repeat(${days.length}, minmax(0, 1fr))`;
 
   return (
-    <div className="bg-background overflow-hidden rounded-xl border">
+    <div className="bg-card ring-hairline overflow-hidden rounded-xl ring-1">
       {/* Day headers */}
-      <div className="grid border-b" style={{ gridTemplateColumns: cols }}>
+      <div className="border-hairline grid border-b" style={{ gridTemplateColumns: cols }}>
         <div />
         {days.map((d) => (
-          <div key={d} className="border-l px-2 py-2 text-center">
-            <div className="text-muted-foreground text-[11px] uppercase">{formatDay(d, { weekday: "short" })}</div>
+          <div key={d} className="border-hairline border-l px-2 py-2 text-center">
+            <div className="text-muted-foreground text-xs">{formatDay(d, { weekday: "short" })}</div>
             <div
               className={cn(
                 "mx-auto mt-0.5 flex size-7 items-center justify-center rounded-full text-sm tabular-nums",
-                d === today && "bg-foreground text-background font-medium",
+                d === today && "bg-brand text-brand-foreground font-medium",
               )}
             >
               {formatDay(d, { day: "numeric" })}
@@ -68,14 +68,14 @@ export function TimeGrid({
         ))}
       </div>
       {/* All-day row */}
-      <div className="grid border-b" style={{ gridTemplateColumns: cols }}>
+      <div className="border-hairline grid border-b" style={{ gridTemplateColumns: cols }}>
         <div className="text-muted-foreground flex items-center justify-end pr-2 text-[10px]">all-day</div>
         {days.map((d) => {
           const items = allDay.filter((o) => occurrenceDays(o, tz).includes(d));
           return (
             <div
               key={d}
-              className="hover:bg-muted/30 grid min-h-8 content-start gap-0.5 border-l p-0.5"
+              className="hover:bg-muted/30 grid min-h-8 content-start gap-0.5 border-l border-hairline p-0.5"
               onDoubleClick={() => onSelectSlot(d, "00:00", true)}
             >
               {items.map((o) => (
@@ -113,7 +113,7 @@ export function TimeGrid({
             return (
               <div
                 key={d}
-                className="relative border-l"
+                className="border-hairline relative border-l"
                 onClick={(e) => {
                   if (e.target !== e.currentTarget) return;
                   const y = e.nativeEvent.offsetY;
@@ -122,7 +122,7 @@ export function TimeGrid({
                 }}
               >
                 {Array.from({ length: 24 }, (_, h) => (
-                  <div key={h} className="border-border/60 pointer-events-none absolute inset-x-0 border-t" style={{ top: h * HOUR_PX }} />
+                  <div key={h} className="border-hairline pointer-events-none absolute inset-x-0 border-t" style={{ top: h * HOUR_PX }} />
                 ))}
                 {blocks.map((b) => {
                   const height = ((b.bottom - b.top) / 60) * HOUR_PX;
@@ -132,7 +132,7 @@ export function TimeGrid({
                       type="button"
                       onClick={() => onOpen(b.occ)}
                       className={cn(
-                        "absolute overflow-hidden rounded-md border-l-2 px-1.5 py-0.5 text-left text-[11px] leading-tight shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "absolute overflow-hidden rounded-md border-l-2 px-1.5 py-0.5 text-left text-[11px] leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         EVENT_STYLE[b.occ.color] ?? EVENT_STYLE.default,
                       )}
                       style={{
@@ -149,7 +149,7 @@ export function TimeGrid({
                       {height > 30 && (
                         <span className="block truncate opacity-70">
                           {new Intl.DateTimeFormat(undefined, { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: timeFormat === "12h" }).format(new Date(b.occ.start))}
-                          {b.occ.location && ` · ${b.occ.location}`}
+                          {b.occ.location && `, ${b.occ.location}`}
                         </span>
                       )}
                     </button>
@@ -157,8 +157,8 @@ export function TimeGrid({
                 })}
                 {d === today && (
                   <div className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: (nowMinutes / 60) * HOUR_PX }}>
-                    <span className="-ml-1 size-2 rounded-full bg-red-500" />
-                    <span className="h-px flex-1 bg-red-500" />
+                    <span className="bg-brand -ml-1 size-2 rounded-full" />
+                    <span className="bg-brand h-px flex-1" />
                   </div>
                 )}
               </div>

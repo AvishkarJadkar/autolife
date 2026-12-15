@@ -56,7 +56,7 @@ export function SignupForm() {
   return (
     <div className="grid gap-6">
       <div className="grid gap-1.5">
-        <h1 className="text-xl font-semibold">Create your account</h1>
+        <h1 className="font-display text-[2rem] leading-tight">Create your account</h1>
         <p className="text-muted-foreground text-sm">
           One place for your tasks, schedule, notes and goals.
         </p>

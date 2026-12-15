@@ -53,6 +53,13 @@ class RunBrief(APIModel):
     finished_at: datetime | None
 
 
+class WorkerStatusOut(BaseModel):
+    """Whether a background worker is running. Runs only start while one is."""
+
+    running: bool
+    last_seen: datetime | None
+
+
 class WorkflowOut(BaseModel):
     kind: WorkflowKind
     name: str

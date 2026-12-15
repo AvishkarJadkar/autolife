@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/common/empty-state";
 import { Kbd } from "@/components/common/kbd";
@@ -65,25 +65,26 @@ export function HomeDashboard() {
 
   return (
     <Page className="max-w-6xl">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-muted-foreground text-sm">{formatLongDate(tz, now)}</p>
-          <h1 className="mt-1 text-[26px] font-semibold">
+          <h1 className="font-display text-4xl sm:text-[2.75rem]">
             {greetingFor(local.hour)}, {firstName}
           </h1>
+          <p className="text-muted-foreground mt-2 text-sm">{formatLongDate(tz, now)}</p>
         </div>
-        <p className="text-muted-foreground text-2xl font-medium tabular-nums">{formatClock(tz, fmt, now)}</p>
+        <p className="font-display text-muted-foreground text-3xl tabular-nums">{formatClock(tz, fmt, now)}</p>
       </header>
+
+      <AskBar />
 
       {today.isError ? (
         <ErrorState message={errorMessage(today.error)} onRetry={() => today.refetch()} />
       ) : (
         <>
           <Briefing data={today.data} workEnd={user.profile.work_end} nowMinutes={local.hour * 60 + local.minute} />
-          <AskBar />
 
-          <div className="mt-6 grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-            <div className="grid content-start gap-5">
+          <div className="stagger mt-10 grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="grid min-w-0 content-start gap-10">
               <Panel
                 title="Schedule"
                 href="/calendar?view=day"
@@ -94,34 +95,13 @@ export function HomeDashboard() {
                 ) : today.data.events.length === 0 ? (
                   <Empty>Nothing on the calendar today.</Empty>
                 ) : (
-                  <ul className="grid gap-0.5">
-                    {today.data.events.map((e) => {
-                      const past = new Date(e.end) < now;
-                      const live = new Date(e.start) <= now && !past;
-                      return (
-                        <li key={`${e.event_id}-${e.start}`}>
-                          <button
-                            type="button"
-                            onClick={() => setEventDialog({ mode: "edit", eventId: e.event_id, occurrenceStart: e.is_recurring ? e.start : undefined })}
-                            className={cn("hover:bg-muted/60 flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left", past && "opacity-50")}
-                          >
-                            <span className={cn("h-8 w-1 shrink-0 rounded-full", EVENT_SWATCH[e.color] ?? EVENT_SWATCH.default)} />
-                            <span className="text-muted-foreground w-24 shrink-0 text-xs tabular-nums">
-                              {e.all_day ? "All day" : `${formatInstant(e.start, tz, fmt)} – ${formatInstant(e.end, tz, fmt)}`}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center gap-1.5 truncate text-sm">
-                                {e.title}
-                                {e.is_recurring && <Repeat className="text-muted-foreground size-3" />}
-                              </span>
-                              {e.location && <span className="text-muted-foreground block truncate text-xs">{e.location}</span>}
-                            </span>
-                            {live && <span className="rounded-full bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-600 dark:text-red-400">Now</span>}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <Timeline
+                    events={today.data.events}
+                    now={now}
+                    clock={formatClock(tz, fmt, now)}
+                    format={(iso) => formatInstant(iso, tz, fmt)}
+                    onOpen={(e) => setEventDialog({ mode: "edit", eventId: e.event_id, occurrenceStart: e.is_recurring ? e.start : undefined })}
+                  />
                 )}
               </Panel>
 
@@ -134,7 +114,7 @@ export function HomeDashboard() {
               </Panel>
             </div>
 
-            <div className="grid content-start gap-5">
+            <div className="grid min-w-0 content-start gap-10">
               <Panel title="Reminders" href="/reminders" action={{ label: "Set reminder", onClick: () => setReminderDialog({ mode: "create" }) }}>
                 {!today.data ? (
                   <Lines n={2} />
@@ -143,7 +123,7 @@ export function HomeDashboard() {
                     {today.data.reminders_needing_attention > 0 && (
                       <Link
                         href="/reminders?view=attention"
-                        className="mb-2 flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300"
+                        className="bg-warning/12 hover:bg-warning/18 mb-2 flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors"
                       >
                         {today.data.reminders_needing_attention} waiting for you to mark done
                         <ArrowRight className="size-3.5" />
@@ -152,12 +132,12 @@ export function HomeDashboard() {
                     {today.data.reminders.length === 0 ? (
                       <Empty>No reminders in the next 24 hours.</Empty>
                     ) : (
-                      <ul className="grid gap-1">
+                      <ul className="grid">
                         {today.data.reminders.map((r) => (
-                          <li key={r.id} className="flex items-center gap-2.5 px-1 py-1 text-sm">
+                          <li key={r.id} className="rule-b flex items-center gap-2.5 py-2.5 text-sm last:border-b-0">
                             <BellRing className="text-muted-foreground size-3.5 shrink-0" />
                             <span className="min-w-0 flex-1 truncate">{r.title}</span>
-                            <span className="text-muted-foreground shrink-0 text-xs">{r.next_fire_at && relativeInstant(r.next_fire_at, tz, fmt, now)}</span>
+                            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{r.next_fire_at && relativeInstant(r.next_fire_at, tz, fmt, now)}</span>
                           </li>
                         ))}
                       </ul>
@@ -170,14 +150,14 @@ export function HomeDashboard() {
 
               {today.data && today.data.goals.length > 0 && (
                 <Panel title="Goals" href="/goals">
-                  <ul className="grid gap-3">
+                  <ul className="grid gap-4">
                     {today.data.goals.map((g) => (
-                      <li key={g.id} className="grid gap-1.5">
-                        <div className="flex justify-between gap-2 text-sm">
+                      <li key={g.id} className="grid gap-2">
+                        <div className="flex items-baseline justify-between gap-2 text-sm">
                           <span className="truncate">{g.title}</span>
                           <span className="text-muted-foreground text-xs tabular-nums">{g.progress}%</span>
                         </div>
-                        <Progress value={g.progress} aria-label={`${g.title}: ${g.progress}%`} />
+                        <Progress value={g.progress} aria-label={`${g.title}: ${g.progress}%`} className="h-1" />
                       </li>
                     ))}
                   </ul>
@@ -222,10 +202,9 @@ function Briefing({ data, workEnd, nowMinutes }: { data?: TodayOverview; workEnd
   const free = workingLeft && data.free_minutes >= 15 ? `${formatDuration(data.free_minutes)} of open time left in your working day.` : null;
 
   return (
-    <section aria-label="Today at a glance" className="bg-background rounded-xl border px-5 py-4">
-      <p className="text-muted-foreground mb-1 text-xs font-medium">Today at a glance</p>
+    <section aria-label="Today at a glance" className="mt-8">
       <AiBriefing />
-      <p className="text-[15px] leading-relaxed">
+      <p className="font-display text-xl leading-snug sm:text-[1.4rem]">
         {parts[0]}, {parts.slice(1).join(", ")}.{" "}
         {free && <span className="text-muted-foreground">{free}</span>}
         {upcoming[0] && (
@@ -236,6 +215,78 @@ function Briefing({ data, workEnd, nowMinutes }: { data?: TodayOverview; workEnd
         )}
       </p>
     </section>
+  );
+}
+
+/**
+ * Today's events on one rail, with a line marking the current time between what has passed
+ * and what is still to come. All-day events sit above the rail.
+ */
+function Timeline({
+  events,
+  now,
+  clock,
+  format,
+  onOpen,
+}: {
+  events: TodayOverview["events"];
+  now: Date;
+  clock: string;
+  format: (iso: string) => string;
+  onOpen: (e: TodayOverview["events"][number]) => void;
+}) {
+  const allDay = events.filter((e) => e.all_day);
+  const timed = events.filter((e) => !e.all_day);
+  // The now line goes before the first event that hasn't ended, unless that event is under way.
+  const nextIdx = timed.findIndex((e) => new Date(e.end) > now);
+  const nowAt = nextIdx === -1 ? timed.length : new Date(timed[nextIdx].start) <= now ? -1 : nextIdx;
+  const row = (e: TodayOverview["events"][number]) => {
+    const past = new Date(e.end) < now;
+    const live = !e.all_day && new Date(e.start) <= now && !past;
+    return (
+      <li key={`${e.event_id}-${e.start}`} className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-stretch">
+        <span className="text-muted-foreground pt-2.5 pr-3 text-right text-xs tabular-nums">
+          {e.all_day ? "All day" : format(e.start)}
+        </span>
+        <button
+          type="button"
+          onClick={() => onOpen(e)}
+          className={cn(
+            "hover:bg-muted/50 border-hairline relative flex min-w-0 items-start gap-3 rounded-r-lg border-l py-2 pr-2 pl-4 text-left transition-colors",
+          )}
+        >
+          <span className={cn("absolute top-2.5 -left-[2px] h-[calc(100%-1.25rem)] w-[3px] rounded-full", EVENT_SWATCH[e.color] ?? EVENT_SWATCH.default, past && "opacity-35")} />
+          <span className="min-w-0 flex-1">
+            <span className={cn("flex items-center gap-1.5 truncate text-sm", past ? "text-muted-foreground" : "font-medium")}>
+              {e.title}
+              {e.is_recurring && <Repeat className="text-muted-foreground size-3 shrink-0" />}
+            </span>
+            <span className="text-muted-foreground block truncate text-xs">
+              {e.all_day ? e.location : `until ${format(e.end)}${e.location ? `, ${e.location}` : ""}`}
+            </span>
+          </span>
+          {live && <span className="text-brand shrink-0 pt-0.5 text-xs font-medium">Now</span>}
+        </button>
+      </li>
+    );
+  };
+  const nowLine = (
+    <li key="now" aria-label={`Now, ${clock}`} className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center py-1">
+      <span className="text-brand pr-3 text-right text-xs font-medium tabular-nums">{clock}</span>
+      <span className="bg-brand h-px" />
+    </li>
+  );
+  return (
+    <ul className="grid">
+      {allDay.map(row)}
+      {timed.map((e, i) => (
+        <Fragment key={`${e.event_id}-${e.start}`}>
+          {i === nowAt && nowLine}
+          {row(e)}
+        </Fragment>
+      ))}
+      {nowAt === timed.length && timed.length > 0 && nowLine}
+    </ul>
   );
 }
 
@@ -289,10 +340,10 @@ function HabitsPanel({ data }: { data?: TodayOverview }) {
                 <span
                   className={cn(
                     "flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px]",
-                    h.done_today ? "bg-foreground/80 border-transparent" : "border-muted-foreground/40",
+                    h.done_today ? "bg-brand border-transparent" : "border-muted-foreground/40",
                   )}
                 >
-                  {h.done_today && <Check className="text-background size-3" strokeWidth={3} />}
+                  {h.done_today && <Check className="text-brand-foreground size-3" strokeWidth={3} />}
                 </span>
                 <span className={cn("flex-1 truncate", h.done_today && "text-muted-foreground")}>{h.title}</span>
                 {h.frequency === "weekly" && (
@@ -302,7 +353,7 @@ function HabitsPanel({ data }: { data?: TodayOverview }) {
                 )}
                 {h.streak > 0 && (
                   <span className="text-muted-foreground flex items-center gap-0.5 text-xs tabular-nums">
-                    <Flame className="size-3 text-amber-500" />
+                    <Flame className="text-warning size-3" />
                     {h.streak}
                   </span>
                 )}
@@ -329,10 +380,10 @@ function QuickActions({
   const { open } = useCommandMenu();
   const comingNext = PRIMARY_NAV.filter((n) => !n.available);
   const cls =
-    "bg-background hover:bg-muted/40 flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+    "ring-hairline hover:bg-background flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm ring-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
   return (
-    <section className="mt-8">
-      <h2 className="mb-3 text-sm font-medium">Quick actions</h2>
+    <section className="rule-t mt-12 pt-5">
+      <h2 className="mb-4 text-sm font-medium">Quick actions</h2>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         <button type="button" onClick={onTask} className={cls}>
           <ListPlus className="text-muted-foreground size-4" /> New task
@@ -373,14 +424,14 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-background rounded-xl border p-4" aria-label={title}>
-      <div className="mb-2 flex items-center justify-between">
-        <Link href={href} className="group flex items-center gap-1 text-sm font-medium">
+    <section className="rule-t min-w-0 pt-4" aria-label={title}>
+      <div className="mb-3 flex items-center justify-between">
+        <Link href={href} className="group font-display flex items-center gap-1.5 text-xl">
           {title}
           <ArrowRight className="text-muted-foreground size-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
         </Link>
         {action && (
-          <button type="button" onClick={action.onClick} className="text-muted-foreground hover:text-foreground text-xs">
+          <button type="button" onClick={action.onClick} className="text-muted-foreground hover:text-foreground rounded text-sm transition-colors">
             {action.label}
           </button>
         )}
@@ -391,7 +442,7 @@ function Panel({
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="text-muted-foreground px-1 py-3 text-sm">{children}</p>;
+  return <p className="text-muted-foreground py-2 text-sm">{children}</p>;
 }
 
 function Lines({ n }: { n: number }) {
@@ -418,9 +469,11 @@ function AiBriefing() {
     return <p className="text-muted-foreground mb-2 text-xs">Couldn&apos;t write today&apos;s briefing: {errorMessage(briefing.error)}</p>;
   }
   return (
-    <div className="mb-3 flex items-start gap-2.5 border-b pb-3">
-      <Sparkles className="mt-1 size-3.5 shrink-0 text-amber-500" />
-      <p className="flex-1 text-[15px] leading-relaxed whitespace-pre-line">{briefing.data.text}</p>
+    <div className="rule-b mb-5 flex items-start gap-3 pb-5">
+      <Sparkles className="text-brand mt-1.5 size-4 shrink-0" />
+      <p className="font-display min-w-0 flex-1 text-[1.0625rem] leading-relaxed text-pretty whitespace-pre-line sm:text-lg">
+        {briefing.data.text}
+      </p>
       <button
         type="button"
         aria-label="Rewrite briefing"
@@ -435,33 +488,45 @@ function AiBriefing() {
   );
 }
 
+const WIDE = "(min-width: 1024px)";
+const subscribeWide = (onChange: () => void) => {
+  const mq = matchMedia(WIDE);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+};
+/** True when the screen is wide enough for the long example prompt. */
+function useWide() {
+  return useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => true);
+}
+
 /** Hands a request to the assistant page, which starts a new conversation with it. */
 function AskBar() {
   const router = useRouter();
   const [text, setText] = useState("");
+  const wide = useWide();
   return (
     <form
-      className="bg-background focus-within:ring-ring/40 mt-4 flex items-center gap-2 rounded-xl border py-1.5 pr-1.5 pl-4 shadow-xs focus-within:ring-2"
+      className="bg-card ring-hairline focus-within:ring-ring flex items-center gap-3 rounded-2xl py-2 pr-2 pl-5 ring-1 transition-shadow focus-within:ring-2"
       onSubmit={(e) => {
         e.preventDefault();
         const t = text.trim();
         if (t) router.push(`/assistant?prompt=${encodeURIComponent(t)}`);
       }}
     >
-      <Sparkles className="text-muted-foreground size-4 shrink-0" />
+      <Sparkles className="text-brand size-4 shrink-0" />
       <input
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Ask your assistant: “plan my day”, “remind me to call Mom tomorrow evening”…"
+        placeholder={wide ? "Ask your assistant: “plan my day”, “remind me to call Mom tomorrow evening”…" : "Ask your assistant anything"}
         aria-label="Ask your assistant"
         maxLength={8000}
-        className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none"
+        className="placeholder:text-muted-foreground min-w-0 flex-1 truncate bg-transparent py-2 text-[15px] outline-none"
       />
       <button
         type="submit"
         aria-label="Ask"
         disabled={!text.trim()}
-        className="bg-foreground text-background flex size-8 items-center justify-center rounded-lg disabled:opacity-30"
+        className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-full transition-opacity disabled:opacity-30"
       >
         <ArrowUp className="size-4" />
       </button>

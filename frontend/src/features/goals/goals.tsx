@@ -48,23 +48,23 @@ export function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="bg-background hover:border-foreground/20 grid gap-3 rounded-xl border p-4 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="bg-card ring-hairline hover:ring-foreground/20 grid gap-3 rounded-xl p-4 text-left ring-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-medium">{goal.title}</p>
           <p className="text-muted-foreground mt-0.5 text-xs">
-            {[goal.category, t?.text].filter(Boolean).join(" · ") || "No target date"}
+            {[goal.category, t?.text].filter(Boolean).join(", ") || "No target date"}
           </p>
         </div>
-        {goal.status === "completed" && <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />}
+        {goal.status === "completed" && <CheckCircle2 className="size-4 shrink-0 text-success" />}
       </div>
       <div className="grid gap-1.5">
         <Progress value={goal.progress} aria-label={`${goal.progress}% complete`} />
         <div className="text-muted-foreground flex justify-between text-xs">
           <span>
             {goal.milestones.length > 0 && `${msDone}/${goal.milestones.length} milestones`}
-            {goal.milestones.length > 0 && goal.tasks_total > 0 && " · "}
+            {goal.milestones.length > 0 && goal.tasks_total > 0 && ", "}
             {goal.tasks_total > 0 && `${goal.tasks_done}/${goal.tasks_total} tasks`}
           </span>
           <span className="tabular-nums">{goal.progress}%</span>
@@ -200,7 +200,7 @@ export function GoalDetail({ goal, onClose }: { goal: Goal; onClose: () => void 
           maxLength={200}
           aria-label="Goal title"
           onChange={(e) => setTitle(e.target.value)}
-          className="h-9 border-none px-0 text-lg font-semibold shadow-none focus-visible:ring-0"
+          className="font-display h-10 border-none px-0 text-2xl shadow-none focus-visible:ring-0 md:text-2xl"
         />
         <div className="grid gap-1.5 pt-1">
           <Progress value={goal.progress} aria-label={`${goal.progress}% complete`} />
@@ -270,7 +270,7 @@ export function GoalDetail({ goal, onClose }: { goal: Goal; onClose: () => void 
             Open tasks{" "}
             {goal.tasks_total > 0 && (
               <span className="text-muted-foreground font-normal">
-                · {goal.tasks_done} of {goal.tasks_total} done
+                ({goal.tasks_done} of {goal.tasks_total} done)
               </span>
             )}
           </h3>

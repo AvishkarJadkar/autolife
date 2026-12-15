@@ -34,7 +34,7 @@ const LABELS: Record<string, string> = {
 export function ToolChip({ execution, pending }: { execution?: ToolExecution; pending?: string }) {
   if (pending || !execution) {
     return (
-      <span className="text-muted-foreground bg-muted/50 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs">
+      <span className="text-muted-foreground ring-hairline inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ring-1">
         <Loader2 className="size-3 animate-spin" />
         {LABELS[pending ?? ""] ?? "Working"}…
       </span>
@@ -49,10 +49,10 @@ export function ToolChip({ execution, pending }: { execution?: ToolExecution; pe
     <span
       title={text ?? undefined}
       className={cn(
-        "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs",
-        ok && "text-muted-foreground",
-        waiting && "border-amber-500/40 text-amber-700 dark:text-amber-400",
-        !ok && !waiting && "border-destructive/30 text-destructive",
+        "inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ring-1 transition-colors",
+        ok && "text-muted-foreground ring-hairline [&>svg]:text-success",
+        waiting && "ring-warning/50 text-warning-ink",
+        !ok && !waiting && "ring-destructive/30 text-destructive",
       )}
     >
       <Icon className="size-3 shrink-0" />

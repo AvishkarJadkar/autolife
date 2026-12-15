@@ -75,6 +75,7 @@ export function GoalsView() {
           ) : goals.data.length === 0 ? (
             <EmptyState
               icon={Target}
+              figure={status === "active" ? "plot" : undefined}
               title={status === "active" ? "No active goals" : status === "completed" ? "No achieved goals yet" : "Nothing archived"}
               description={status === "active" ? "Set a goal, break it into milestones, and track progress as you finish tasks." : undefined}
               action={
@@ -84,10 +85,10 @@ export function GoalsView() {
                   </Button>
                 )
               }
-              className="rounded-xl border border-dashed"
+              className="rounded-xl"
             />
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="stagger grid gap-3 sm:grid-cols-2">
               {goals.data.map((g) => (
                 <GoalCard key={g.id} goal={g} onOpen={() => setSheet({ mode: "detail", id: g.id })} />
               ))}

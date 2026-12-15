@@ -18,7 +18,7 @@ type GoalPlanMilestone = {
 type PlanBlock = { title: string; start: string; end: string; task?: string | null; note?: string | null };
 
 const STATUS: Record<string, { label: string; icon: typeof Check; tone: string }> = {
-  executed: { label: "Approved and done", icon: Check, tone: "text-emerald-600 dark:text-emerald-400" },
+  executed: { label: "Approved and done", icon: Check, tone: "text-success" },
   failed: { label: "Approved, but it failed", icon: CircleAlert, tone: "text-destructive" },
   rejected: { label: "Declined. Nothing changed", icon: X, tone: "text-muted-foreground" },
   expired: { label: "Expired. Nothing changed", icon: Clock, tone: "text-muted-foreground" },
@@ -47,12 +47,12 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
   return (
     <div
       className={cn(
-        "bg-card grid gap-3 rounded-xl border p-4 text-sm shadow-xs",
-        pending && "border-amber-500/40 ring-1 ring-amber-500/15",
+        "bg-card ring-hairline relative grid gap-3 overflow-hidden rounded-2xl p-4 pl-5 text-sm ring-1",
+        pending && "ring-warning/45 before:bg-warning before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
       )}
     >
       <div className="flex items-start gap-2.5">
-        <ShieldCheck className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+        <ShieldCheck className={cn("mt-0.5 size-4 shrink-0", pending ? "text-warning-ink" : "text-muted-foreground")} />
         <div className="grid gap-0.5">
           <p className="font-medium">{approval.title}</p>
           {pending && <p className="text-muted-foreground text-xs">{approval.reason}</p>}
@@ -73,16 +73,16 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
       {email && (
         <div className="ml-6.5 grid gap-1">
           <span className="text-muted-foreground text-xs">Message (sent exactly as shown)</span>
-          <div className="bg-background max-h-72 overflow-y-auto rounded-lg border px-3 py-2.5 text-sm break-words whitespace-pre-wrap">
+          <div className="bg-muted/60 max-h-72 overflow-y-auto rounded-lg px-3.5 py-3 text-sm leading-relaxed break-words whitespace-pre-wrap">
             {email.body}
           </div>
         </div>
       )}
 
       {goalPlan && (
-        <ol className="ml-6.5 grid gap-3">
+        <ol className="rule-t ml-6.5 grid">
           {goalPlan.map((m, i) => (
-            <li key={i} className="bg-background grid gap-1.5 rounded-lg border px-3 py-2.5">
+            <li key={i} className="rule-b grid gap-1.5 py-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="font-medium">{m.title}</span>
                 {m.due_date && (
@@ -93,11 +93,10 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
                 <ul className="grid gap-1">
                   {m.tasks.map((t, j) => (
                     <li key={j} className="text-muted-foreground flex items-baseline justify-between gap-3 text-xs">
-                      <span className="flex items-baseline gap-1.5">
-                        <span aria-hidden>·</span>
+                      <span className="border-hairline flex items-baseline gap-1.5 border-l pl-2.5">
                         <span className="text-foreground/90">{t.title}</span>
                         {(t.priority === "high" || t.priority === "critical") && (
-                          <span className="text-amber-700 dark:text-amber-400">{t.priority}</span>
+                          <span className="text-warning-ink">{t.priority}</span>
                         )}
                       </span>
                       {t.due_date && <span className="shrink-0 tabular-nums">{shortDate(t.due_date)}</span>}
@@ -111,17 +110,17 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
       )}
 
       {plan && (
-        <ol className="ml-6.5 grid gap-px overflow-hidden rounded-lg border">
+        <ol className="rule-t ml-6.5 grid">
           {plan.blocks.map((b, i) => (
-            <li key={i} className="bg-background grid grid-cols-[6.5rem_1fr] gap-3 px-3 py-2">
-              <span className="text-muted-foreground font-mono text-xs leading-5 tabular-nums">
-                {b.start}–{b.end}
+            <li key={i} className="rule-b grid grid-cols-[6.5rem_1fr] gap-3 py-2">
+              <span className="text-muted-foreground text-xs leading-5 tabular-nums">
+                {b.start} to {b.end}
               </span>
               <span className="grid gap-0.5">
                 <span className="font-medium">{b.title}</span>
                 {(b.task || b.note) && (
                   <span className="text-muted-foreground text-xs">
-                    {[b.task && `Task: ${b.task}`, b.note].filter(Boolean).join(" · ")}
+                    {[b.task && `Task: ${b.task}`, b.note].filter(Boolean).join(". ")}
                   </span>
                 )}
               </span>

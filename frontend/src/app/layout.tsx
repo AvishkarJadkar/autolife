@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Geologica } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Hallmark "Vantage": Geologica for everything, with the sharpened-corner axis for headings.
+const geologica = Geologica({ variable: "--font-geologica", subsets: ["latin"], axes: ["SHRP"] });
 
 export const metadata: Metadata = {
   title: { default: "Autolife", template: "%s · Autolife" },
@@ -13,8 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfbfd" },
-    { media: "(prefers-color-scheme: dark)", color: "#1b1b1f" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f0ea" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0f13" },
   ],
 };
 
@@ -23,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geologica.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <Providers>{children}</Providers>

@@ -21,7 +21,7 @@ export function Logo({ className, collapsed }: { className?: string; collapsed?:
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <LogoMark />
-      {!collapsed && <span className="text-[15px] font-semibold tracking-tight">Autolife</span>}
+      {!collapsed && <span className="font-display text-[19px] leading-none font-medium">Autolife</span>}
     </span>
   );
 }

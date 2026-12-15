@@ -3,11 +3,7 @@ import { Logo } from "@/components/brand/logo";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="bg-canvas relative flex min-h-svh flex-col">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(60%_100%_at_50%_0%,color-mix(in_oklch,var(--brand)_10%,transparent),transparent)]"
-      />
+    <div className="bg-background text-foreground relative flex min-h-svh flex-col">
       <header className="relative px-6 py-5">
         <Link href="/" className="inline-flex">
           <Logo />

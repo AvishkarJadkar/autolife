@@ -14,13 +14,13 @@ export function SettingsCard({
   className?: string;
 }) {
   return (
-    <section className={cn("bg-card overflow-hidden rounded-xl border", className)}>
+    <section className={cn("bg-card ring-hairline overflow-hidden rounded-xl ring-1", className)}>
       <div className="grid gap-1 px-5 pt-5">
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="font-display text-xl">{title}</h2>
         {description && <p className="text-muted-foreground text-sm">{description}</p>}
       </div>
       <div className="grid gap-5 p-5">{children}</div>
-      {footer && <div className="bg-muted/30 flex items-center justify-end gap-2 border-t px-5 py-3">{footer}</div>}
+      {footer && <div className="bg-muted/30 border-hairline flex items-center justify-end gap-2 border-t px-5 py-3">{footer}</div>}
     </section>
   );
 }

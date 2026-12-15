@@ -633,3 +633,22 @@ async def test_goal_planning_input_rules(app, authed, fake_ai):
         await signup(eve, "eve@example.com")
         r = await eve.post(f"{API}/automations/goal_planning/run", json={"goal_id": a["id"]})
         assert r.status_code == 404  # someone else's goal
+
+
+async def test_worker_status_follows_the_heartbeat(authed):
+    """The Automations page warns when no worker is running; the heartbeat is what it reads."""
+    from app.services import worker_status
+
+    r = await authed.get(f"{API}/automations/worker")
+    assert r.status_code == 200
+    assert r.json() == {"running": False, "last_seen": None}
+
+    await worker_status.beat()
+    body = (await authed.get(f"{API}/automations/worker")).json()
+    assert body["running"] is True
+    assert body["last_seen"] is not None
+
+
+async def test_worker_status_needs_sign_in(client):
+    r = await client.get(f"{API}/automations/worker")
+    assert r.status_code == 401

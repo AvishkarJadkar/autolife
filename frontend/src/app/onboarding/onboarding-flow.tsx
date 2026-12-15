@@ -171,8 +171,8 @@ function Wizard({ user }: { user: User }) {
                       className={cn(
                         "rounded-xl border px-3.5 py-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                         draft.lifestyle === l.value
-                          ? "border-foreground bg-muted/60"
-                          : "bg-background hover:bg-muted/50",
+                          ? "border-brand bg-brand/8"
+                          : "bg-card hover:bg-muted/50",
                       )}
                     >
                       <div className="text-sm font-medium">{l.label}</div>
@@ -281,7 +281,7 @@ function Wizard({ user }: { user: User }) {
               title="Connections"
               description="Autolife works fully on its own. Connecting accounts is optional and can be done any time from Settings."
             >
-              <div className="divide-y rounded-xl border bg-background">
+              <div className="bg-card ring-hairline divide-hairline divide-y rounded-xl ring-1">
                 <ConnectionRow icon={Mail} name="Gmail" description="Triage your inbox and draft replies for your approval." />
                 <ConnectionRow icon={CalendarDays} name="Google Calendar" description="See your meetings and plan around them." />
               </div>
@@ -334,7 +334,7 @@ function StepShell({ title, description, children }: { title: string; descriptio
   return (
     <section className="animate-in fade-in slide-in-from-bottom-1 grid gap-6 duration-300">
       <div className="grid gap-1.5">
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className="font-display text-4xl">{title}</h1>
         <p className="text-muted-foreground text-sm">{description}</p>
       </div>
       {children}
@@ -359,7 +359,7 @@ function ConnectionRow({ icon: Icon, name, description }: { icon: typeof Mail; n
 
 function Tip({ icon: Icon, title, children }: { icon: typeof Mail; title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-background flex gap-3 rounded-xl border p-4">
+    <div className="bg-card ring-hairline flex gap-3 rounded-xl p-4 ring-1">
       <Icon className="text-brand mt-0.5 size-4 shrink-0" />
       <div className="grid gap-1">
         <div className="text-sm font-medium">{title}</div>

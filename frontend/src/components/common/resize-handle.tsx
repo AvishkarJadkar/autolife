@@ -68,7 +68,7 @@ export function ResizeHandle({
       aria-valuenow={width}
       aria-valuemin={MIN}
       tabIndex={0}
-      title="Drag to resize · double-click to reset"
+      title="Drag to resize, double-click to reset"
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);

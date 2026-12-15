@@ -26,6 +26,7 @@ from app.services.email_notifications import deliver_pending
 from app.services.google_calendar import record_sync_error, sync_all_due, sync_google_calendar
 from app.services.realtime import publish
 from app.services.reminders import dispatch_due_reminders
+from app.services.worker_status import beat
 
 logger = logging.getLogger("app.worker")
 HOUSEKEEPING_SECONDS = 3600
@@ -38,6 +39,11 @@ async def run_automations(stop: asyncio.Event) -> None:
     """Executes queued automation runs. Separate from the main loop so a slow AI step
     never delays reminders, and manual runs start almost immediately."""
     while not stop.is_set():
+        # Tell the API this worker is alive (the Automations page warns when it isn't).
+        try:
+            await beat()
+        except Exception:
+            logger.exception("couldn't write the worker heartbeat; retrying shortly")
         try:
             await automations.run_pending()
         except Exception:

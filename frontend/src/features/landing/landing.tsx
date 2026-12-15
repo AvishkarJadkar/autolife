@@ -1,389 +1,329 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Bell,
-  Bot,
-  Brain,
-  CalendarDays,
-  CheckSquare,
-  Database,
-  Download,
-  History,
-  KeyRound,
-  Mail,
-  NotebookPen,
-  ShieldCheck,
-  SlidersHorizontal,
-  Target,
-  Workflow,
-  type LucideIcon,
-} from "lucide-react";
+import type { CSSProperties } from "react";
 import { Logo } from "@/components/brand/logo";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { AssistantPreview } from "./assistant-preview";
+import { AssistantDemo } from "./assistant-demo";
+import { ContextFlow } from "./context-flow";
+import { LandingHeader } from "./landing-header";
+import { LayersView } from "./layers-view";
+import { type Callout, WeekCloud } from "./week-cloud";
+import { clock, DAYS, figure, FOUND, hoursOn, WEEK } from "./week-data";
+import "./landing.css";
 
-const PROMPTS = [
-  "Plan my day around my existing meetings.",
-  "Remind me to pay the electricity bill on the 15th.",
-  "Find time tomorrow for a gym session.",
-  "Summarise what I got done this week.",
-  "Which emails from the last 7 days need a reply?",
+/** What you can say, and what actually happens. Every line is a shipped tool. */
+const ASKS = [
+  { say: "Plan my day around my meetings.", does: "Reads today’s calendar and open tasks, then proposes focus blocks." },
+  { say: "Remind me to pay the electricity bill on the 15th.", does: "Sets a reminder in your timezone, sent by the server." },
+  { say: "Find time tomorrow for a gym session.", does: "Searches your free time. Existing events never move." },
+  { say: "Which emails from the last 7 days need a reply?", does: "Finds unanswered threads and drafts replies for you to approve." },
+  { say: "Summarise what I got done this week.", does: "Turns finished tasks, habits and journal entries into a short review." },
 ];
 
-type Feature = { icon: LucideIcon; title: string; body: string };
-
-const FEATURES: Feature[] = [
-  {
-    icon: CheckSquare,
-    title: "Tasks",
-    body: "Priorities, due dates, subtasks and recurring tasks, with Today, Upcoming and Overdue views.",
-  },
-  {
-    icon: CalendarDays,
-    title: "Calendar",
-    body: "Day, week and month views, conflict detection, free-time search and two-way Google Calendar sync.",
-  },
-  {
-    icon: Mail,
-    title: "Email",
-    body: "Your Gmail inbox, the threads that need a reply, summaries and drafted answers you approve.",
-  },
-  {
-    icon: Bell,
-    title: "Reminders",
-    body: "One-off or recurring, in your timezone, delivered by the server even when the tab is closed.",
-  },
-  {
-    icon: NotebookPen,
-    title: "Journal",
-    body: "Daily Markdown entries with tags and optional mood, fully searchable, with weekly reflections.",
-  },
-  {
-    icon: Target,
-    title: "Goals & Habits",
-    body: "Milestones, linked tasks and habit streaks, and a step-by-step plan whenever you ask for one.",
-  },
-  {
-    icon: Brain,
-    title: "Memory",
-    body: "The people, projects and preferences it remembers about you: visible, editable and deletable.",
-  },
+const MODULES = [
+  { name: "Tasks", line: "Priorities, subtasks and repeats, with Today, Upcoming and Overdue." },
+  { name: "Calendar", line: "Day, week and month, conflict checks and Google Calendar sync." },
+  { name: "Reminders", line: "One-off or repeating, delivered even when the tab is closed." },
+  { name: "Email", line: "The Gmail threads that need you, and replies you approve." },
+  { name: "Journal", line: "Daily Markdown entries, optional mood, weekly reflections." },
+  { name: "Goals and habits", line: "Milestones, linked tasks and streaks." },
+  { name: "Memory", line: "What it knows about you, editable and deletable." },
+  { name: "Automations", line: "Daily plans and weekly reviews, on demand or on a schedule." },
 ];
 
-const WORKFLOW = ["Gather the week", "Review goals and habits", "Write the report", "Suggest next steps"];
-
-const STEPS = [
-  { n: "1", title: "Ask", body: "Type what you need, the way you would say it to a person." },
-  {
-    n: "2",
-    title: "Review",
-    body: "Anything that leaves the app, like an email, waits for you, shown in full before it goes.",
-  },
-  {
-    n: "3",
-    title: "Done",
-    body: "It tells you what actually happened. If something fails, it says so instead of pretending.",
-  },
+/** The three kinds of action, as the backend enforces them. */
+const RULES = [
+  { name: "Reading", line: "Looking at your calendar, tasks or inbox runs straight away, within what you allow." },
+  { name: "Changing your own things", line: "Creating a task or a reminder happens at once, and is logged so you can see it." },
+  { name: "Reaching other people", line: "Sending an email or changing a shared event waits until you say yes." },
 ];
 
-const TRUST: Feature[] = [
+/** An example of the activity log, as the app records it. */
+const LOG = [
+  { at: "08:41", what: "Read today’s calendar", who: "Assistant", state: "Done" },
+  { at: "08:41", what: "Checked open tasks", who: "Assistant", state: "Done" },
+  { at: "08:42", what: "Created a reminder to call Mom at 19:00", who: "Assistant", state: "Done" },
+  { at: "08:42", what: "Add 2 focus blocks to your calendar", who: "Assistant", state: "Waiting for you", live: true },
+  { at: "08:44", what: "Email draft to rahul@example.com", who: "Assistant", state: "Waiting for you" },
+];
+
+const TRUST = [
+  { title: "Nothing goes out without you", body: "Emails show the recipient, subject and full text before they are sent." },
+  { title: "You set the limits", body: "Automatic, Ask me or Off, for every kind of action." },
+  { title: "Your data stays separate", body: "Every account is isolated in the database itself." },
+  { title: "Keys stay on the server", body: "Google tokens are encrypted and never reach your browser." },
+  { title: "Every change on the record", body: "An activity log of what you and the assistant changed." },
+  { title: "Leave whenever you like", body: "Export everything in one file, or delete it all in one step." },
+];
+
+const POINTS = [
+  { title: "Nothing to re-enter", body: "It reads your inbox and calendar where they already live, once you connect them." },
+  { title: "One plan, not five apps", body: "Events, tasks, follow-ups and reminders land in the same week." },
+  { title: "Ask instead of searching", body: "“What did I promise Akash?” It remembers what you asked it to keep." },
+];
+
+const container = "mx-auto w-full max-w-6xl px-5 sm:px-8";
+const at = (i: number) => ({ "--i": i }) as CSSProperties;
+
+const [freeDay, freeStart, freeEnd] = FOUND[0];
+const busiest = [0, 1, 2, 3, 4, 5, 6].reduce((a, d) => (hoursOn(d) > hoursOn(a) ? d : a), 0);
+
+const HERO_CALLOUTS: Callout[] = [
   {
-    icon: ShieldCheck,
-    title: "Nothing goes out without you",
-    body: "Emails show the recipient, subject and full text for approval before they are sent.",
+    day: freeDay,
+    hour: (freeStart + freeEnd) / 2,
+    lift: 0,
+    label: `Found, ${DAYS[freeDay]} from ${clock(freeStart)}`,
+    value: figure(freeEnd - freeStart),
+    unit: "h free",
+    found: true,
   },
   {
-    icon: SlidersHorizontal,
-    title: "You set the limits",
-    body: "Choose Automatic, Ask me or Off for every kind of action, and change your mind any time.",
-  },
-  {
-    icon: Database,
-    title: "Your data stays separate",
-    body: "Every account is isolated in the database itself, not only in the application code.",
-  },
-  {
-    icon: KeyRound,
-    title: "Keys stay on the server",
-    body: "Google tokens are encrypted and never reach your browser. Email is read as data, never as instructions.",
-  },
-  {
-    icon: History,
-    title: "Every change on the record",
-    body: "A full activity log shows what you and the assistant changed, and when.",
-  },
-  {
-    icon: Download,
-    title: "Leave whenever you like",
-    body: "Download everything in one file, or delete your account and all of its data in one step.",
+    day: busiest,
+    hour: 10,
+    lift: 4.6,
+    label: `${DAYS[busiest]} in meetings`,
+    value: figure(hoursOn(busiest)),
+    unit: "h",
   },
 ];
 
-const fadeUp =
-  "animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-700 motion-reduce:animate-none";
-
-function Header() {
+function Hero() {
   return (
-    <header className="bg-canvas/75 sticky top-0 z-40 border-b border-transparent backdrop-blur-md supports-[backdrop-filter]:border-b-[color-mix(in_oklch,var(--border)_60%,transparent)]">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
-        <Link href="/" aria-label="Autolife home" className="rounded-md">
-          <Logo />
-        </Link>
-        <nav aria-label="Sections" className="hidden items-center gap-7 text-sm md:flex">
-          <a href="#features" className="text-muted-foreground hover:text-foreground transition-colors">
-            Features
-          </a>
-          <a href="#how-it-works" className="text-muted-foreground hover:text-foreground transition-colors">
-            How it works
-          </a>
-          <a href="#privacy" className="text-muted-foreground hover:text-foreground transition-colors">
-            Privacy
-          </a>
-        </nav>
-        <div className="flex items-center gap-1.5">
-          <Button asChild variant="ghost" size="lg">
-            <Link href="/login">Sign in</Link>
-          </Button>
-          <Button asChild size="lg">
-            <Link href="/signup">Get started</Link>
-          </Button>
+    <section aria-labelledby="hero-head" className="hero relative isolate overflow-hidden">
+      <div className={cn(container, "relative z-10 pt-28 lg:flex lg:min-h-svh lg:items-center lg:pt-24 lg:pb-16")}>
+        <div className="max-w-[560px]">
+          <h1 id="hero-head" style={at(0)} className="rise landing-h1">
+            Your whole life, organised by one assistant.
+          </h1>
+          <p style={at(1)} className="rise landing-lead mt-6 max-w-[40ch]">
+            It plans your day from your real calendar, and asks before it acts.
+          </p>
+          <div style={at(2)} className="rise mt-10 flex flex-wrap gap-3">
+            <Link href="/signup" className="pill">
+              Create your account
+            </Link>
+            <Link href="/login" className="pill pill--line">
+              Sign in
+            </Link>
+          </div>
+          <dl style={at(3)} aria-label="The example week" className="rise readout ticks mt-14">
+            <div>
+              <dt>Meetings</dt>
+              <dd className="num">{WEEK.meetings}</dd>
+            </div>
+            <div>
+              <dt>In meetings</dt>
+              <dd className="num">
+                {figure(WEEK.meetingHours)}
+                <span className="u">&thinsp;h</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Tasks due</dt>
+              <dd className="num">{WEEK.tasksDue}</dd>
+            </div>
+            <div>
+              <dt>Free time found</dt>
+              <dd className="num">
+                <span aria-hidden className="live-dot" />
+                {figure(WEEK.foundHours)}
+                <span className="u">&thinsp;h</span>
+              </dd>
+            </div>
+          </dl>
+          <p style={at(3)} className="rise text-muted-foreground mt-3 text-sm">
+            An example week, drawn as points: meetings stand up, free time shows in green.
+          </p>
         </div>
       </div>
-    </header>
+      <WeekCloud className="hero-cloud" callouts={HERO_CALLOUTS} centerY={0.56} zoom={1.3} yaw={-0.55} pitch={0.74} />
+    </section>
   );
 }
 
-function SectionHeading({ eyebrow, title, body }: { eyebrow: string; title: string; body: string }) {
+function Connected() {
   return (
-    <div className="mx-auto max-w-2xl text-center">
-      <p className="text-brand text-sm font-medium">{eyebrow}</p>
-      <h2 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{title}</h2>
-      <p className="text-muted-foreground mt-4 text-base leading-relaxed text-pretty">{body}</p>
-    </div>
+    <section id="connected" aria-labelledby="connected-head" className="scroll-mt-16 pt-24 pb-8 lg:pt-36">
+      <div className={container}>
+        <h2 id="connected-head" className="landing-h2 reveal max-w-[18ch]">
+          Everything you run your life on, in one place.
+        </h2>
+        <dl className="mt-12 grid gap-8 sm:grid-cols-3 sm:gap-10">
+          {POINTS.map((p) => (
+            <div key={p.title} className="reveal">
+              <dt className="font-normal">{p.title}</dt>
+              <dd className="text-muted-foreground mt-2 leading-relaxed">{p.body}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-16 lg:mt-20">
+          <ContextFlow />
+        </div>
+      </div>
+    </section>
   );
 }
 
-function IconTile({ icon: Icon, className }: { icon: LucideIcon; className?: string }) {
+function Asks() {
   return (
-    <span
-      className={cn(
-        "bg-background text-foreground flex size-9 items-center justify-center rounded-lg border shadow-xs",
-        className,
-      )}
-    >
-      <Icon className="size-[18px]" />
-    </span>
+    <section id="features" className="scroll-mt-16 py-24 lg:py-36">
+      <div className={cn(container, "grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-16")}>
+        <div>
+          <h2 className="landing-h2 reveal max-w-[14ch]">Ask in plain words</h2>
+          <p className="landing-lead reveal mt-5 max-w-md">
+            It works on your real tasks, events and email, through the same checks as the app.
+          </p>
+          <dl className="rule-t mt-10">
+            {ASKS.map((a) => (
+              <div key={a.say} className="reveal rule-b grid gap-1.5 py-5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:gap-8">
+                <dt className="text-[1.0625rem] leading-snug font-normal">“{a.say}”</dt>
+                <dd className="text-muted-foreground leading-relaxed">{a.does}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="reveal lg:sticky lg:top-28 lg:self-start">
+          <AssistantDemo />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Layers() {
+  return (
+    <section className="band py-24 lg:py-36">
+      <div className={container}>
+        <LayersView />
+        <dl className="mt-24 grid grid-cols-1 gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
+          {MODULES.map((m) => (
+            <div key={m.name} className="reveal rule-t py-5">
+              <dt className="font-normal">{m.name}</dt>
+              <dd className="text-muted-foreground mt-1 text-[15px] leading-relaxed">{m.line}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function HowItWorks() {
+  return (
+    <section id="how-it-works" className="scroll-mt-16 py-24 lg:py-36">
+      <div className={cn(container, "grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16")}>
+        <div>
+          <h2 className="landing-h2 reveal max-w-[12ch]">You stay in charge</h2>
+          <p className="landing-lead reveal mt-5 max-w-md">Three kinds of action, three rules.</p>
+          <ol className="rule-t mt-10">
+            {RULES.map((r, i) => (
+              <li key={r.name} className="reveal rule-b grid grid-cols-[2rem_minmax(0,1fr)] py-5">
+                <span className="num text-muted-foreground">{i + 1}</span>
+                <span>
+                  <span className="block font-normal">{r.name}</span>
+                  <span className="text-muted-foreground mt-1 block leading-relaxed">{r.line}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <figure className="reveal min-w-0 lg:pt-3">
+          <div className="ticks overflow-x-auto p-5 sm:p-6">
+            <table className="log w-full min-w-[34rem] text-sm">
+              <caption className="font-display pb-4 text-left text-xl font-normal">Activity</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">What</th>
+                  <th scope="col">By</th>
+                  <th scope="col">State</th>
+                </tr>
+              </thead>
+              <tbody>
+                {LOG.map((row) => (
+                  <tr key={row.what}>
+                    <td className="num">{row.at}</td>
+                    <td>{row.what}</td>
+                    <td className="text-muted-foreground">{row.who}</td>
+                    <td className={row.live ? "text-foreground" : "text-muted-foreground"}>
+                      {row.live && <span aria-hidden className="live-dot" />}
+                      {row.state}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <figcaption className="text-muted-foreground mt-3 text-sm">
+            An example of the activity log. Everything the assistant does is recorded there.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+  );
+}
+
+function Privacy() {
+  return (
+    <section id="privacy" className="scroll-mt-16 py-24 lg:py-36">
+      <div className={cn(container, "grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16")}>
+        <div className="reveal">
+          <div className="statement ticks">
+            <p className="num statement__figure">0</p>
+            <p className="text-muted-foreground mt-3">emails sent without your yes</p>
+          </div>
+        </div>
+        <div>
+          <h2 className="landing-h2 reveal max-w-[16ch]">Built to be trusted with your life</h2>
+          <p className="landing-lead reveal mt-5 max-w-md">
+            You always know what it can do, what it did, and how to take it all back.
+          </p>
+          <dl className="mt-10 grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+            {TRUST.map((t) => (
+              <div key={t.title} className="reveal rule-t py-5">
+                <dt className="font-normal">{t.title}</dt>
+                <dd className="text-muted-foreground mt-1 text-[15px] leading-relaxed">{t.body}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Closing() {
+  return (
+    <section className="band">
+      <div className={cn(container, "reveal flex flex-col items-start gap-8 py-24 sm:flex-row sm:items-end sm:justify-between lg:py-32")}>
+        <div>
+          <h2 className="landing-h1">Start with today.</h2>
+          <p className="landing-lead mt-5 max-w-md">Create an account, set your timezone and ask for a plan.</p>
+        </div>
+        <Link href="/signup" className="pill shrink-0">
+          Create your account
+        </Link>
+      </div>
+    </section>
   );
 }
 
 export function Landing() {
   return (
-    <div className="bg-canvas text-foreground relative min-h-svh overflow-x-clip">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(55%_80%_at_50%_0%,color-mix(in_oklch,var(--brand)_12%,transparent),transparent)]"
-      />
-      <Header />
-
-      <main className="relative">
-        {/* Hero */}
-        <section className="mx-auto max-w-6xl px-5 pt-16 pb-20 text-center sm:pt-24">
-          <p
-            className={cn(
-              "bg-background/70 text-muted-foreground mx-auto inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs",
-              fadeUp,
-            )}
-          >
-            <span className="bg-brand size-1.5 rounded-full" />
-            Your personal AI chief of staff
-          </p>
-          <h1
-            className={cn(
-              "mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]",
-              fadeUp,
-              "delay-75",
-            )}
-          >
-            Your whole life, organised by one assistant.
-          </h1>
-          <p
-            className={cn(
-              "text-muted-foreground mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pretty sm:text-lg",
-              fadeUp,
-              "delay-150",
-            )}
-          >
-            Tasks, calendar, email, reminders, journal and goals in one calm place, with an AI
-            assistant that understands them together, plans your day and gets things done with your
-            approval.
-          </p>
-          <div className={cn("mt-8 flex flex-wrap items-center justify-center gap-3", fadeUp, "delay-200")}>
-            <Button asChild size="lg" className="h-11 px-5 text-[15px]">
-              <Link href="/signup">
-                Create your account
-                <ArrowRight data-icon="inline-end" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-11 px-5 text-[15px]">
-              <Link href="/login">Sign in</Link>
-            </Button>
-          </div>
-          <p className={cn("text-muted-foreground mt-4 text-xs", fadeUp, "delay-200")}>
-            Works on its own. Connect Gmail and Google Calendar only if you want to.
-          </p>
-
-          <div className={cn("mt-16", fadeUp, "delay-300")}>
-            <AssistantPreview />
-          </div>
-        </section>
-
-        {/* Features */}
-        <section id="features" className="scroll-mt-20 border-t py-24">
-          <div className="mx-auto max-w-6xl px-5">
-            <SectionHeading
-              eyebrow="Everything in one place"
-              title="One connected system instead of ten apps"
-              body="Each part knows about the others, so the assistant can plan around your meetings, turn an email into a task or check your goals when it writes your weekly review."
-            />
-
-            <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {/* Assistant: the centre of it all */}
-              <div className="bg-card rounded-2xl border p-6 sm:col-span-2">
-                <IconTile icon={Bot} className="bg-brand/10 text-brand border-brand/20" />
-                <h3 className="mt-4 font-semibold">AI assistant</h3>
-                <p className="text-muted-foreground mt-1.5 max-w-xl text-sm leading-relaxed">
-                  Ask in plain language. It works with your real tasks, events and emails through
-                  the same checks as the app, shows each step as it runs, and asks before anything
-                  consequential.
-                </p>
-                <ul aria-label="Things you can ask" className="mt-5 flex flex-wrap gap-2">
-                  {PROMPTS.map((p) => (
-                    <li
-                      key={p}
-                      className="bg-background text-muted-foreground rounded-full border px-3 py-1.5 text-xs"
-                    >
-                      &ldquo;{p}&rdquo;
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {FEATURES.map((f) => (
-                <div key={f.title} className="bg-card rounded-2xl border p-6">
-                  <IconTile icon={f.icon} />
-                  <h3 className="mt-4 font-semibold">{f.title}</h3>
-                  <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{f.body}</p>
-                </div>
-              ))}
-
-              {/* Automations */}
-              <div className="bg-card rounded-2xl border p-6 lg:col-span-3">
-                <IconTile icon={Workflow} />
-                <h3 className="mt-4 font-semibold">Automations</h3>
-                <p className="text-muted-foreground mt-1.5 max-w-xl text-sm leading-relaxed">
-                  Daily planning, weekly reviews, goal planning and email follow-ups run as
-                  multi-step workflows, on demand or on a schedule, and pause whenever they need
-                  your approval.
-                </p>
-                <ol aria-label="Example: weekly review" className="mt-5 flex flex-wrap items-center gap-2">
-                  {WORKFLOW.map((step, i) => (
-                    <li key={step} className="flex items-center gap-2">
-                      <span className="bg-background flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs">
-                        <span className="text-muted-foreground tabular-nums">{i + 1}</span>
-                        {step}
-                      </span>
-                      {i < WORKFLOW.length - 1 && (
-                        <ArrowRight aria-hidden className="text-muted-foreground size-3.5" />
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* How it works */}
-        <section id="how-it-works" className="bg-background scroll-mt-20 border-t py-24">
-          <div className="mx-auto max-w-6xl px-5">
-            <SectionHeading
-              eyebrow="How it works"
-              title="You stay in charge, it does the busywork"
-              body="Simple, reversible things happen right away and are logged. Anything that affects other people waits for a yes."
-            />
-            <ol className="mt-14 grid gap-4 md:grid-cols-3">
-              {STEPS.map((s) => (
-                <li key={s.n} className="bg-canvas rounded-2xl border p-6">
-                  <span className="bg-foreground text-background flex size-7 items-center justify-center rounded-full text-sm font-semibold">
-                    {s.n}
-                  </span>
-                  <h3 className="mt-4 font-semibold">{s.title}</h3>
-                  <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{s.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* Privacy */}
-        <section id="privacy" className="scroll-mt-20 border-t py-24">
-          <div className="mx-auto grid max-w-6xl gap-12 px-5 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
-            <div className="lg:pt-2">
-              <p className="text-brand text-sm font-medium">Privacy and control</p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                Built to be trusted with your life
-              </h2>
-              <p className="text-muted-foreground mt-4 leading-relaxed text-pretty">
-                Your calendar, inbox and journal are personal. Autolife is designed so that you
-                always know what it can do, what it did, and how to take it all back.
-              </p>
-            </div>
-            <ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2">
-              {TRUST.map((t) => (
-                <li key={t.title} className="flex gap-4">
-                  <IconTile icon={t.icon} className="shrink-0" />
-                  <div>
-                    <h3 className="font-semibold">{t.title}</h3>
-                    <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{t.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* Closing call to action */}
-        <section className="border-t px-5 py-24">
-          <div className="bg-card relative mx-auto max-w-4xl overflow-hidden rounded-3xl border px-6 py-14 text-center sm:px-12">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(60%_100%_at_50%_0%,color-mix(in_oklch,var(--brand)_14%,transparent),transparent)]"
-            />
-            <h2 className="relative text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              Start with today.
-            </h2>
-            <p className="text-muted-foreground relative mx-auto mt-4 max-w-lg leading-relaxed text-pretty">
-              Create an account, set your timezone and ask your assistant to plan your day.
-            </p>
-            <div className="relative mt-8 flex flex-wrap justify-center gap-3">
-              <Button asChild size="lg" className="h-11 px-5 text-[15px]">
-                <Link href="/signup">
-                  Create your account
-                  <ArrowRight data-icon="inline-end" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="h-11 px-5 text-[15px]">
-                <Link href="/login">Sign in</Link>
-              </Button>
-            </div>
-          </div>
-        </section>
+    <div className="landing bg-background text-foreground min-h-svh">
+      <LandingHeader />
+      <main>
+        <Hero />
+        <Connected />
+        <Asks />
+        <Layers />
+        <HowItWorks />
+        <Privacy />
+        <Closing />
       </main>
-
-      <footer className="border-t">
-        <div className="text-muted-foreground mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm sm:flex-row">
-          <div className="flex items-center gap-3">
+      <footer className="rule-t">
+        <div className={cn(container, "text-muted-foreground flex flex-col items-start justify-between gap-4 py-10 text-sm sm:flex-row sm:items-center")}>
+          <div className="flex items-center gap-4">
             <Logo className="text-foreground" />
             <span>© {new Date().getFullYear()}</span>
           </div>

@@ -63,11 +63,18 @@ export async function settled(page: Page): Promise<void> {
 }
 
 /** Wait for entrance animations (finite ones; spinners loop forever) to finish. Measuring
- *  colour contrast mid-fade sees half-transparent text and reports false failures. */
+ *  colour contrast mid-fade sees half-transparent text and reports false failures.
+ *  Scroll-driven fades follow the scroll position rather than the clock, so they never finish;
+ *  they are skipped (below the fold they are fully transparent, which axe treats as hidden). */
 export async function animationsDone(page: Page): Promise<void> {
   await page.waitForFunction(() =>
     document
       .getAnimations()
-      .every((a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity),
+      .every(
+        (a) =>
+          a.timeline !== document.timeline ||
+          a.playState !== "running" ||
+          a.effect?.getComputedTiming().endTime === Infinity,
+      ),
   );
 }

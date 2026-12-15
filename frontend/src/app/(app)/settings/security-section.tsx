@@ -140,7 +140,7 @@ function Sessions() {
                   {s.current && <Badge variant="secondary">This device</Badge>}
                 </div>
                 <div className="text-muted-foreground text-xs">
-                  {s.ip_address ?? "Unknown IP"} · Active {formatDistanceToNow(new Date(s.last_seen_at), { addSuffix: true })}
+                  {s.ip_address ?? "Unknown IP"}, active {formatDistanceToNow(new Date(s.last_seen_at), { addSuffix: true })}
                 </div>
               </div>
               {!s.current && (
@@ -183,7 +183,7 @@ function RecentActivity() {
                 {describeActivity(a)}
               </span>
               <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                {a.ip_address ? `${a.ip_address} · ` : ""}
+                {a.ip_address ? `${a.ip_address}, ` : ""}
                 {formatDistanceToNow(new Date(a.created_at), { addSuffix: true })}
               </span>
             </li>

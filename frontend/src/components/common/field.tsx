@@ -13,7 +13,7 @@ type FieldProps = {
 
 export function Field({ id, label, error, hint, className, children, labelAction }: FieldProps) {
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div className={cn("grid content-start gap-1.5", className)}>
       <div className="flex items-center justify-between">
         <Label htmlFor={id}>{label}</Label>
         {labelAction}
@@ -35,7 +35,7 @@ export function FormError({ message }: { message?: string | null }) {
   return (
     <div
       role="alert"
-      className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border px-3 py-2 text-sm"
+      className="bg-destructive/8 text-destructive rounded-lg px-3 py-2 text-sm"
     >
       {message}
     </div>
