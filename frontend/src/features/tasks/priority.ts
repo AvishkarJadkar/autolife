@@ -9,15 +9,15 @@ export const PRIORITIES: { value: Priority; label: string }[] = [
 
 /** Ring colour of the completion circle. Restrained: only urgent work gets colour. */
 export const PRIORITY_RING: Record<Priority, string> = {
-  critical: "border-red-500 dark:border-red-400",
-  high: "border-amber-500 dark:border-amber-400",
-  medium: "border-sky-500/70 dark:border-sky-400/70",
+  critical: "border-destructive",
+  high: "border-warning",
+  medium: "border-brand/70",
   low: "border-muted-foreground/40",
 };
 
 export const PRIORITY_DOT: Record<Priority, string> = {
-  critical: "bg-red-500",
-  high: "bg-amber-500",
-  medium: "bg-sky-500",
+  critical: "bg-destructive",
+  high: "bg-warning",
+  medium: "bg-brand",
   low: "bg-muted-foreground/40",
 };

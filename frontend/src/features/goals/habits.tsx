@@ -36,11 +36,11 @@ import { useCreateHabit, useDeleteHabit, useHabits, useToggleHabitDay, useUpdate
 const HABIT_COLORS = ["slate", "blue", "green", "amber", "rose", "violet"] as const;
 const FILL: Record<string, string> = {
   slate: "bg-foreground/80",
-  blue: "bg-sky-500",
-  green: "bg-emerald-500",
-  amber: "bg-amber-500",
-  rose: "bg-rose-500",
-  violet: "bg-violet-500",
+  blue: "bg-chart-1",
+  green: "bg-chart-2",
+  amber: "bg-chart-3",
+  rose: "bg-chart-4",
+  violet: "bg-chart-5",
 };
 
 export function HabitsSection({ goals }: { goals: Goal[] }) {
@@ -65,12 +65,12 @@ export function HabitsSection({ goals }: { goals: Goal[] }) {
         <button
           type="button"
           onClick={() => setDialog({ habit: null })}
-          className="text-muted-foreground hover:text-foreground hover:bg-muted/40 w-full rounded-xl border border-dashed px-4 py-8 text-center text-sm transition-colors"
+          className="text-muted-foreground hover:text-foreground hover:bg-muted/40 w-full rounded-xl border border-dashed border-input px-4 py-8 text-center text-sm transition-colors"
         >
           Build a routine: add a daily or weekly habit and check it off here.
         </button>
       ) : (
-        <div className="bg-background divide-y rounded-xl border">
+        <div className="stagger bg-card ring-hairline divide-hairline divide-y rounded-xl ring-1">
           {habits.data.map((h) => (
             <HabitRow key={h.id} habit={h} goal={goals.find((g) => g.id === h.goal_id)} onEdit={() => setDialog({ habit: h })} />
           ))}
@@ -121,7 +121,7 @@ function HabitRow({ habit: h, goal, onEdit }: { habit: Habit; goal?: Goal; onEdi
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
           <span>{progress}</span>
           {h.frequency === "weekly" && <Repeat className="size-3" aria-label="Weekly" />}
-          {goal && <span className="truncate">· {goal.title}</span>}
+          {goal && <span className="truncate">for {goal.title}</span>}
         </p>
       </div>
       <div className="flex items-center gap-1" aria-label="Last 7 days">
@@ -148,7 +148,7 @@ function HabitRow({ habit: h, goal, onEdit }: { habit: Habit; goal?: Goal; onEdi
         className={cn("flex w-12 items-center justify-end gap-1 text-sm tabular-nums", !h.streak && "text-muted-foreground")}
         title={`Current streak${h.frequency === "weekly" ? " (weeks)" : " (days)"}. Best: ${h.best_streak}`}
       >
-        <Flame className={cn("size-3.5", h.streak ? "text-amber-500" : "")} />
+        <Flame className={cn("size-3.5", h.streak ? "text-warning" : "")} />
         {h.streak}
       </span>
       <DropdownMenu>

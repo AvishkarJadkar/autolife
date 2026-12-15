@@ -58,7 +58,7 @@ export function QuickAdd({ dueDate, placeholder }: { dueDate: string | null; pla
   return (
     <form
       onSubmit={submit}
-      className="focus-within:border-ring/60 focus-within:ring-ring/20 flex items-center gap-3 rounded-lg border border-dashed px-3 transition-colors focus-within:border-solid focus-within:ring-3"
+      className="border-input focus-within:border-ring focus-within:bg-card flex items-center gap-3 rounded-xl border border-dashed px-3 transition-colors focus-within:border-solid"
     >
       <Plus className="text-muted-foreground size-4" />
       <input

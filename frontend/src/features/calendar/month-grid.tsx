@@ -37,10 +37,10 @@ export function MonthGrid({
     new Intl.DateTimeFormat(undefined, { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: timeFormat === "12h" }).format(new Date(iso));
 
   return (
-    <div className="bg-background overflow-hidden rounded-xl border">
-      <div className="grid grid-cols-7 border-b">
+    <div className="bg-card ring-hairline overflow-hidden rounded-xl ring-1">
+      <div className="border-hairline grid grid-cols-7 border-b">
         {days.slice(0, 7).map((d) => (
-          <div key={d} className="text-muted-foreground px-2 py-2 text-center text-[11px] uppercase">
+          <div key={d} className="text-muted-foreground px-2 py-2 text-center text-xs">
             {formatDay(d, { weekday: "short" })}
           </div>
         ))}
@@ -54,7 +54,7 @@ export function MonthGrid({
               key={d}
               onDoubleClick={() => onCreate(d)}
               className={cn(
-                "flex min-h-24 flex-col gap-0.5 border-b p-1 sm:min-h-28",
+                "border-hairline flex min-h-24 flex-col gap-0.5 border-b p-1 sm:min-h-28",
                 i % 7 !== 0 && "border-l",
                 i >= 35 && "border-b-0",
                 !inMonth && "bg-muted/30",
@@ -67,7 +67,7 @@ export function MonthGrid({
                 className={cn(
                   "hover:bg-muted mb-0.5 flex size-6 items-center justify-center self-end rounded-full text-xs tabular-nums",
                   !inMonth && "text-muted-foreground",
-                  d === today && "bg-foreground text-background hover:bg-foreground font-medium",
+                  d === today && "bg-brand text-brand-foreground hover:bg-brand font-medium",
                 )}
               >
                 {formatDay(d, { day: "numeric" })}

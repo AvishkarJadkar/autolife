@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type {
   Page,
@@ -11,6 +11,7 @@ import type {
   TaskFacets,
   TaskUpdate,
   TaskView,
+  TodayOverview,
 } from "@/types";
 
 export type TaskFilters = {
@@ -79,11 +80,39 @@ export const useUpdateTask = () =>
 export const useDeleteTask = () =>
   useTaskMutation((id: string) => api(`/tasks/${id}`, { method: "DELETE" }));
 
-export const useCompleteTask = () =>
-  useTaskMutation((id: string) => api<TaskCompleteResult>(`/tasks/${id}/complete`, { method: "POST" }));
+type Snapshot = [QueryKey, unknown][];
 
-export const useReopenTask = () =>
-  useTaskMutation((id: string) => api<Task>(`/tasks/${id}/reopen`, { method: "POST" }));
+/**
+ * Show a task as done or open everywhere it is cached (task lists and Home) before the server
+ * answers, and return what was there so a failure can put it back.
+ */
+async function markTask(qc: QueryClient, id: string, done: boolean): Promise<Snapshot> {
+  const filters = [{ queryKey: ["tasks", "list"] }, { queryKey: ["today"] }];
+  await Promise.all(filters.map((f) => qc.cancelQueries(f)));
+  const snapshot: Snapshot = filters.flatMap((f) => qc.getQueriesData(f));
+  const flip = (t: Task): Task =>
+    t.id === id ? { ...t, status: done ? "done" : "todo", completed_at: done ? new Date().toISOString() : null } : t;
+  qc.setQueriesData<Page<Task>>({ queryKey: ["tasks", "list"] }, (d) => (d ? { ...d, items: d.items.map(flip) } : d));
+  qc.setQueriesData<TodayOverview>({ queryKey: ["today"] }, (d) => (d ? { ...d, tasks: d.tasks.map(flip) } : d));
+  return snapshot;
+}
+
+/** Complete or reopen a task; the change shows at once and is undone if the server refuses it. */
+function useTaskStatus<R>(done: boolean, fn: (id: string) => Promise<R>) {
+  const qc = useQueryClient();
+  const invalidate = useInvalidateTasks();
+  return useMutation({
+    mutationFn: fn,
+    onMutate: (id: string) => markTask(qc, id, done),
+    onError: (_err, _id, snapshot) => snapshot?.forEach(([key, data]) => qc.setQueryData(key, data)),
+    onSettled: invalidate,
+  });
+}
+
+export const useCompleteTask = () =>
+  useTaskStatus(true, (id: string) => api<TaskCompleteResult>(`/tasks/${id}/complete`, { method: "POST" }));
+
+export const useReopenTask = () => useTaskStatus(false, (id: string) => api<Task>(`/tasks/${id}/reopen`, { method: "POST" }));
 
 export const useAddSubtask = () =>
   useTaskMutation(({ taskId, title }: { taskId: string; title: string }) =>

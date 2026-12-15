@@ -135,21 +135,21 @@ function SidebarLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex h-8 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "group relative flex h-8 items-center gap-2.5 rounded-lg px-2 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active
-          ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+          ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium before:bg-brand before:absolute before:inset-y-2 before:-left-2 before:w-0.5 before:rounded-full"
           : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground",
         collapsed && "justify-center px-0",
       )}
     >
       <item.icon
-        className={cn("size-4 shrink-0", active && "text-foreground")}
+        className={cn("size-4 shrink-0", active && "text-brand")}
       />
       {!collapsed && (
         <>
           <span className="flex-1 truncate">{item.label}</span>
           {!item.available && (
-            <span className="text-muted-foreground/70 text-[10px] font-medium tracking-wide uppercase">
+            <span className="text-muted-foreground/80 text-xs">
               Soon
             </span>
           )}

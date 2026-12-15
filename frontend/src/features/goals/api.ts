@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { Goal, GoalCreate, GoalUpdate, Habit, HabitCreate, HabitUpdate } from "@/types";
+import type { Goal, GoalCreate, GoalUpdate, Habit, HabitCreate, HabitUpdate, TodayOverview } from "@/types";
 
 export const goalKeys = {
   all: ["goals"] as const,
@@ -58,6 +58,21 @@ export function useToggleHabitDay() {
   return useMutation({
     mutationFn: ({ id, day, done }: { id: string; day: string; done: boolean }) =>
       api<Habit>(`/habits/${id}/logs/${day}`, { method: done ? "PUT" : "DELETE" }),
+    // Home's tick shows at once; a refusal puts it back.
+    onMutate: async ({ id, day, done }) => {
+      await qc.cancelQueries({ queryKey: ["today"] });
+      const before = qc.getQueryData<TodayOverview>(["today"]);
+      if (before?.date === day) {
+        qc.setQueryData<TodayOverview>(["today"], {
+          ...before,
+          habits: before.habits.map((h) => (h.id === id ? { ...h, done_today: done } : h)),
+        });
+      }
+      return { before };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.before) qc.setQueryData(["today"], ctx.before);
+    },
     onSuccess: (habit) =>
       qc.setQueryData<Habit[]>(goalKeys.habits, (old) => old?.map((h) => (h.id === habit.id ? habit : h))),
     onSettled: () => qc.invalidateQueries({ queryKey: ["today"] }),

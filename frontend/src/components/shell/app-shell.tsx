@@ -66,6 +66,7 @@ function ThemeSync({ theme }: { theme: string }) {
 }
 
 function ShellLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [collapsed, setCollapsed] = useLocalStorageFlag("autolife.sidebar.collapsed");
   const [mobileOpen, setMobileOpen] = useState(false);
   const { open } = useCommandMenu();
@@ -105,7 +106,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
         <header className="bg-canvas/80 sticky top-0 z-20 flex h-12 items-center justify-between border-b px-3 backdrop-blur md:hidden">
           <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
             <Menu />
@@ -119,7 +120,10 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main id="main" className="flex-1">
-          {children}
+          {/* Each page fades up once as it arrives (keyed, so it replays on navigation). */}
+          <div key={pathname} className="enter">
+            {children}
+          </div>
         </main>
       </div>
     </div>

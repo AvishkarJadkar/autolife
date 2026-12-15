@@ -84,7 +84,7 @@ export function EntryEditor({
         maxLength={200}
         placeholder="Title (optional)"
         aria-label="Title"
-        className="h-10 border-none px-0 text-lg font-medium shadow-none focus-visible:ring-0"
+        className="font-display h-12 border-none px-0 text-3xl shadow-none focus-visible:ring-0 md:text-3xl"
       />
       <Tabs value={tab} onValueChange={setTab}>
         <div className="flex items-center justify-between">
@@ -119,14 +119,14 @@ export function EntryEditor({
           />
           {speech.listening && (
             <p className="text-muted-foreground text-xs" aria-live="polite">
-              <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-red-500" />
+              <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-destructive" />
               Listening… {speech.interim}
             </p>
           )}
           {speech.error && <p className="text-destructive text-xs">{speech.error}</p>}
         </div>
       ) : (
-        <div className="markdown min-h-72 rounded-lg border px-4 py-3">
+        <div className="markdown bg-muted/40 min-h-72 rounded-lg px-4 py-3">
           {content.trim() ? (
             <Markdown remarkPlugins={[remarkGfm]}>{content}</Markdown>
           ) : (

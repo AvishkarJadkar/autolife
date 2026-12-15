@@ -29,7 +29,7 @@ export function TaskRow({
   const meta: React.ReactNode[] = [];
   if (task.due_date && !hideDate) {
     meta.push(
-      <span key="due" className={cn(task.is_overdue && "text-red-600 dark:text-red-400")}>
+      <span key="due" className={cn(task.is_overdue && "text-destructive")}>
         {relativeDay(task.due_date, today)}
         {task.due_time && ` ${formatTimeOfDay(task.due_time, timeFormat)}`}
       </span>,
@@ -52,7 +52,6 @@ export function TaskRow({
     <div
       className={cn(
         "group hover:bg-muted/50 flex items-start gap-3 rounded-lg px-2 py-2 transition-colors",
-        pending && "opacity-60",
       )}
     >
       <button
@@ -63,12 +62,12 @@ export function TaskRow({
         disabled={pending}
         onClick={() => onToggle(task)}
         className={cn(
-          "mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-          done ? "bg-foreground/80 border-transparent" : PRIORITY_RING[task.priority],
+          "mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-200 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90",
+          done ? "bg-primary border-transparent" : PRIORITY_RING[task.priority],
           !done && "hover:bg-muted",
         )}
       >
-        {done && <Check className="text-background size-3" strokeWidth={3} />}
+        {done && <Check className="text-primary-foreground size-3" strokeWidth={3} />}
       </button>
       <button
         type="button"

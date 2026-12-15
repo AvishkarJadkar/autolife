@@ -83,7 +83,7 @@ export function CalendarView() {
   return (
     <Page className="max-w-6xl">
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold">{label}</h1>
+        <h1 className="font-display mr-auto text-[2rem] leading-tight">{label}</h1>
         <div className="flex items-center gap-1">
           <Button variant="outline" size="sm" onClick={() => update({ date: null })} disabled={anchor === today}>
             Today
@@ -166,9 +166,9 @@ function FreeTime({ day, tz, timeFormat, onPick }: { day: string; tz: string; ti
   const free = useFreeSlots(day);
   const today = todayIn(tz);
   return (
-    <aside className="bg-background h-fit rounded-xl border p-4">
-      <h2 className="flex items-center gap-2 text-sm font-medium">
-        <Clock className="size-4" /> Free time
+    <aside className="bg-card ring-hairline h-fit rounded-xl p-4 ring-1">
+      <h2 className="font-display flex items-center gap-2 text-lg">
+        <Clock className="text-brand size-4" /> Free time
       </h2>
       <p className="text-muted-foreground mt-0.5 text-xs">
         {free.data

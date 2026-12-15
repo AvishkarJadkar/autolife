@@ -133,7 +133,7 @@ export function TasksView() {
         }
       />
 
-      <nav aria-label="Task views" className="mb-5 flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
+      <nav aria-label="Task views" className="border-hairline mb-6 flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
         {VIEWS.map((v) => {
           const count = counts.data?.[v.id];
           const active = v.id === view;
@@ -146,7 +146,7 @@ export function TasksView() {
               className={cn(
                 "relative -mb-px flex items-center gap-1.5 border-b-2 px-3 pb-2.5 text-sm whitespace-nowrap transition-colors",
                 active
-                  ? "border-foreground text-foreground font-medium"
+                  ? "border-brand text-foreground font-medium"
                   : "text-muted-foreground hover:text-foreground border-transparent",
               )}
             >
@@ -154,8 +154,8 @@ export function TasksView() {
               {count !== undefined && v.id !== "completed" && count > 0 && (
                 <span
                   className={cn(
-                    "rounded-full px-1.5 text-[11px] tabular-nums",
-                    v.id === "overdue" ? "bg-red-500/10 text-red-600 dark:text-red-400" : "bg-muted",
+                    "rounded-full px-1.5 text-xs tabular-nums",
+                    v.id === "overdue" ? "bg-destructive/10 text-destructive" : "bg-muted",
                   )}
                 >
                   {count}
@@ -231,9 +231,9 @@ export function TasksView() {
         <div className="text-muted-foreground mb-3 flex items-center gap-2 text-xs">
           <span>
             {tasks.data ? `${tasks.data.total} matching` : "Filtering"}
-            {priority && ` · ${priority}`}
-            {category && ` · ${category}`}
-            {tag && ` · #${tag}`}
+            {priority && `, ${priority}`}
+            {category && `, ${category}`}
+            {tag && `, #${tag}`}
           </span>
           <button type="button" onClick={clearFilters} className="hover:text-foreground inline-flex items-center gap-0.5">
             <X className="size-3" /> Clear
@@ -275,14 +275,14 @@ export function TasksView() {
                 <h2
                   className={cn(
                     "mb-1 px-2 text-xs font-medium",
-                    g.tone === "danger" ? "text-red-600 dark:text-red-400" : "text-muted-foreground",
+                    g.tone === "danger" ? "text-destructive" : "text-muted-foreground",
                   )}
                 >
                   {g.label}
                   <span className="ml-1.5 tabular-nums opacity-70">{g.tasks.length}</span>
                 </h2>
               )}
-              <div className="grid">
+              <div className="stagger grid">
                 {g.tasks.map((t) => (
                   <TaskRow
                     key={t.id}
@@ -356,6 +356,6 @@ function ViewEmpty({ view }: { view: TaskView }) {
     case "completed":
       return <EmptyState icon={CircleCheckBig} title="No completed tasks yet" description="Finished tasks are kept here." />;
     default:
-      return <EmptyState icon={ListTodo} title="No open tasks" description="Add your first task above." />;
+      return <EmptyState icon={ListTodo} figure="drawer" title="No open tasks" description="Add your first task above." />;
   }
 }

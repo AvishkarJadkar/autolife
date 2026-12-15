@@ -35,8 +35,8 @@ export function VerifyEmail() {
   if (state.kind === "done") {
     return (
       <div className="grid gap-4 text-center">
-        <CheckCircle2 className="mx-auto size-8 text-emerald-600 dark:text-emerald-400" />
-        <h1 className="text-xl font-semibold tracking-tight">Email address confirmed</h1>
+        <CheckCircle2 className="mx-auto size-8 text-success" />
+        <h1 className="font-display text-[2rem] leading-tight">Email address confirmed</h1>
         <p className="text-muted-foreground text-sm">
           You can now turn on email notifications in Settings → Preferences.
         </p>
@@ -51,7 +51,7 @@ export function VerifyEmail() {
     return (
       <div className="grid gap-4 text-center">
         <MailWarning className="text-muted-foreground mx-auto size-8" />
-        <h1 className="text-xl font-semibold tracking-tight">Couldn&apos;t confirm your email</h1>
+        <h1 className="font-display text-[2rem] leading-tight">Couldn&apos;t confirm your email</h1>
         <p className="text-muted-foreground text-sm" role="alert">
           {state.message} You can send a new link from Settings → Preferences.
         </p>
@@ -64,7 +64,7 @@ export function VerifyEmail() {
 
   return (
     <div className="grid gap-4 text-center">
-      <h1 className="text-xl font-semibold tracking-tight">Confirm your email address</h1>
+      <h1 className="font-display text-[2rem] leading-tight">Confirm your email address</h1>
       <p className="text-muted-foreground text-sm">
         Confirm that this address is yours to receive Autolife notifications there.
       </p>

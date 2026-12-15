@@ -104,12 +104,12 @@ export function MemoryView() {
       {proposed.length > 0 && (
         <section className="mb-8 grid gap-2" aria-labelledby="suggested">
           <h2 id="suggested" className="flex items-center gap-1.5 text-sm font-medium">
-            <Sparkles className="size-4 text-amber-500" /> Suggested by the assistant
+            <Sparkles className="text-warning-ink size-4" /> Suggested by the assistant
           </h2>
           <p className="text-muted-foreground text-xs">These are not used until you keep them.</p>
           <ul className="grid gap-2">
             {proposed.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3">
+              <li key={m.id} className="bg-warning/8 ring-warning/30 flex items-center gap-3 rounded-xl px-4 py-3 ring-1">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm">{m.content}</p>
                   <p className="text-muted-foreground text-xs">{kindLabel(m.kind)}</p>
@@ -160,12 +160,13 @@ export function MemoryView() {
         ) : (
           <EmptyState
             icon={Brain}
+            figure="drawer"
             title="Nothing remembered yet"
             description="Tell the assistant “remember that…”, or add something yourself: people, projects, preferences, important dates."
           />
         )
       ) : (
-        <ul className="divide-y rounded-xl border">
+        <ul className="stagger bg-card ring-hairline divide-hairline divide-y rounded-xl ring-1">
           {active.map((m) => (
             <MemoryRow key={m.id} memory={m} onDelete={() => run(remove.mutateAsync(m.id), "Forgotten")} />
           ))}

@@ -28,6 +28,7 @@ import { EmptyState, ErrorState } from "@/components/common/empty-state";
 import { Page, PageHeader } from "@/components/common/page";
 import { ResizeHandle, usePanelWidth } from "@/components/common/resize-handle";
 import { useCurrentUser } from "@/components/shell/user-context";
+import { WorkerNotice } from "./worker-notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -64,9 +65,9 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const RUN_STATUS: Record<string, { label: string; tone: string }> = {
   queued: { label: "Starting", tone: "bg-muted-foreground/50" },
-  running: { label: "Running", tone: "bg-sky-500" },
-  waiting: { label: "Waiting for you", tone: "bg-amber-500" },
-  succeeded: { label: "Done", tone: "bg-emerald-500" },
+  running: { label: "Running", tone: "bg-brand" },
+  waiting: { label: "Waiting for you", tone: "bg-warning" },
+  succeeded: { label: "Done", tone: "bg-success" },
   failed: { label: "Failed", tone: "bg-destructive" },
   cancelled: { label: "Cancelled", tone: "bg-muted-foreground/40" },
 };
@@ -93,6 +94,8 @@ export function AutomationsView() {
         description="Workflows that do the routine work for you. Anything that changes your calendar or sends email waits for your approval."
       />
 
+      <WorkerNotice affects="Runs you start wait in the queue, and scheduled ones don't start." />
+
       <section aria-label="Workflows" className="grid gap-3">
         {workflows.isPending ? (
           [0, 1, 2].map((i) => <Skeleton key={i} className="h-40 rounded-xl" />)
@@ -112,7 +115,7 @@ export function AutomationsView() {
         ) : runs.isError ? (
           <ErrorState message={errorMessage(runs.error)} onRetry={() => runs.refetch()} />
         ) : runs.data.length === 0 ? (
-          <div className="rounded-xl border border-dashed">
+          <div className="rounded-xl">
             <EmptyState
               icon={Workflow}
               title="No runs yet"
@@ -120,7 +123,7 @@ export function AutomationsView() {
             />
           </div>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border">
+          <ul className="stagger bg-card ring-hairline divide-hairline divide-y overflow-hidden rounded-xl ring-1">
             {runs.data.map((r) => (
               <RunRow key={r.id} run={r} onOpen={() => setRun(r.id)} />
             ))}
@@ -166,9 +169,9 @@ function WorkflowCard({ wf, onOpenRun }: { wf: AutomationWorkflow; onOpenRun: (i
   }
 
   return (
-    <article className="bg-card grid gap-4 rounded-xl border p-5 shadow-xs">
+    <article className="bg-card ring-hairline grid gap-4 rounded-xl p-5 ring-1">
       <div className="flex flex-wrap items-start gap-4">
-        <div className="bg-background text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg border">
+        <div className="text-brand ring-hairline flex size-9 shrink-0 items-center justify-center rounded-full ring-1">
           <Icon className="size-4" />
         </div>
         <div className="order-last grid w-full min-w-0 gap-1 sm:order-none sm:w-auto sm:flex-1">
@@ -213,7 +216,7 @@ function WorkflowCard({ wf, onOpenRun }: { wf: AutomationWorkflow; onOpenRun: (i
       </ol>
 
       {wf.blocked_reason && (
-        <p className="flex items-start gap-1.5 text-xs text-amber-700 sm:ml-13 dark:text-amber-400">
+        <p className="flex items-start gap-1.5 text-xs text-warning-ink sm:ml-13">
           <CircleAlert className="mt-px size-3.5 shrink-0" />
           <span>
             {wf.blocked_reason}{" "}
@@ -262,7 +265,7 @@ function WorkflowCard({ wf, onOpenRun }: { wf: AutomationWorkflow; onOpenRun: (i
             <StatusDot status={last.status} />
             <span className="truncate">
               {last.status === "succeeded" ? (last.summary ?? "Done") : RUN_STATUS[last.status]?.label}
-              {" · "}
+              {", "}
               {relativeInstant(last.created_at, tz, fmt, now)}
             </span>
           </button>
@@ -377,7 +380,7 @@ function ScheduleEditor({ wf }: { wf: AutomationWorkflow }) {
                   onClick={() => setDays(on ? days.filter((x) => x !== i) : [...days, i].sort())}
                   className={cn(
                     "h-8 flex-1 rounded-md border text-xs transition-colors",
-                    on ? "bg-foreground text-background border-foreground" : "hover:bg-muted",
+                    on ? "bg-primary text-primary-foreground border-primary" : "hover:bg-muted",
                   )}
                 >
                   {d.slice(0, 2)}
@@ -426,7 +429,7 @@ function RunRow({ run, onOpen }: { run: AutomationRunBrief; onOpen: () => void }
             <span className="font-medium">{run.title}</span>
             <span className="text-muted-foreground text-xs">
               {RUN_STATUS[run.status]?.label}
-              {run.trigger === "schedule" && " · scheduled"}
+              {run.trigger === "schedule" && ", scheduled"}
             </span>
           </span>
           {(run.summary || run.error) && (
@@ -448,9 +451,9 @@ function RunRow({ run, onOpen }: { run: AutomationRunBrief; onOpen: () => void }
 
 const STEP_ICON: Record<AutomationRunStep["status"], { icon: LucideIcon; tone: string; spin?: boolean }> = {
   pending: { icon: CircleDashed, tone: "text-muted-foreground/60" },
-  running: { icon: Loader2, tone: "text-sky-600 dark:text-sky-400", spin: true },
-  waiting: { icon: ShieldCheck, tone: "text-amber-600 dark:text-amber-400" },
-  succeeded: { icon: Check, tone: "text-emerald-600 dark:text-emerald-400" },
+  running: { icon: Loader2, tone: "text-brand", spin: true },
+  waiting: { icon: ShieldCheck, tone: "text-warning-ink" },
+  succeeded: { icon: Check, tone: "text-success" },
   failed: { icon: CircleAlert, tone: "text-destructive" },
   skipped: { icon: SquareX, tone: "text-muted-foreground/50" },
 };
@@ -487,7 +490,7 @@ function RunSheet({ runId, onClose }: { runId: string | null; onClose: () => voi
             </SheetTitle>
             <SheetDescription>
               {data
-                ? `${RUN_STATUS[data.status]?.label}${data.trigger === "schedule" ? " · started by its schedule" : ""}`
+                ? `${RUN_STATUS[data.status]?.label}${data.trigger === "schedule" ? ", started by its schedule" : ""}`
                 : "Loading…"}
             </SheetDescription>
           </SheetHeader>
@@ -528,7 +531,7 @@ function RunSheet({ runId, onClose }: { runId: string | null; onClose: () => voi
               )}
 
               {data.error && (
-                <p className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border px-3 py-2 text-sm">
+                <p className="bg-destructive/8 text-destructive rounded-lg px-3 py-2 text-sm">
                   {data.error}
                 </p>
               )}
@@ -545,7 +548,7 @@ function RunSheet({ runId, onClose }: { runId: string | null; onClose: () => voi
               )}
 
               {data.report && (
-                <section className="markdown bg-background rounded-xl border px-4 py-3 text-sm" aria-label="Report">
+                <section className="markdown bg-muted/40 rounded-xl px-4 py-3 text-sm" aria-label="Report">
                   <Markdown remarkPlugins={[remarkGfm]}>{data.report}</Markdown>
                 </section>
               )}
@@ -583,7 +586,7 @@ function QuestionsForm({ runId, questions }: { runId: string; questions: string[
         e.preventDefault();
         send(false);
       }}
-      className="grid gap-4 rounded-xl border border-amber-500/40 p-4 ring-1 ring-amber-500/15"
+      className="ring-warning/45 before:bg-warning relative grid gap-4 overflow-hidden rounded-xl p-4 pl-5 ring-1 before:absolute before:inset-y-0 before:left-0 before:w-[3px]"
     >
       <div className="grid gap-0.5">
         <h3 className="text-sm font-medium">A few questions first</h3>

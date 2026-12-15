@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -16,6 +16,8 @@ class Settings(BaseSettings):
         env_file=(REPO_ROOT / ".env", BACKEND_DIR / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
+        # A rejected setting must not echo values into logs: the input includes every secret.
+        hide_input_in_errors=True,
     )
 
     app_env: Literal["development", "test", "production"] = "development"
@@ -93,6 +95,22 @@ class Settings(BaseSettings):
         if v.startswith("change-me"):
             raise ValueError("SECRET_KEY must be set to a real random value (see .env.example)")
         return v
+
+    @model_validator(mode="after")
+    def _production_safety(self) -> "Settings":
+        """Refuse to start in production with settings that would quietly weaken security."""
+        if not self.is_production:
+            return self
+        if len(self.secret_key) < 32:
+            # It signs session hashes and email-confirmation links; a short key can be guessed.
+            raise ValueError(
+                "In production SECRET_KEY must be at least 32 characters. Generate one with: "
+                'python -c "import secrets; print(secrets.token_urlsafe(48))"'
+            )
+        if not self.app_base_url.lower().startswith("https://"):
+            # Links in emails and the Google redirect must not go over plain HTTP.
+            raise ValueError("In production APP_BASE_URL must start with https://")
+        return self
 
     @property
     def resolved_ai_model(self) -> str | None:

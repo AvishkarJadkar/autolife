@@ -14,9 +14,9 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="rule-b mb-8 flex flex-wrap items-end justify-between gap-4 pb-5">
       <div className="grid gap-1">
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className="font-display text-[2rem] leading-tight">{title}</h1>
         {description && <p className="text-muted-foreground text-sm">{description}</p>}
       </div>
       {actions}

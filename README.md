@@ -66,7 +66,7 @@ real data, but never takes a consequential action without your approval.
 | **Automations** | Built-in multi-step workflows with schedules, live step-by-step progress, approvals, questions and a run history. |
 | **Settings** | Profile, timezone and working hours, appearance (light and dark), notifications, AI model, per-action permissions, connected apps, full activity log, sessions and security, conversation retention, data download and account deletion. |
 
-Also included: a global command menu (**Ctrl/⌘ + K**), in-app and browser notifications pushed
+Also included: a public landing page at `/` (signed-in visitors go straight to Home), a global command menu (**Ctrl/⌘ + K**), in-app and browser notifications pushed
 live over Server-Sent Events, email notifications (when SMTP is configured), a collapsible sidebar and guided onboarding (connecting Google is
 optional).
 
@@ -197,7 +197,9 @@ uv run python -m app.worker
 ```
 
 Without the worker, reminders aren't delivered, automations don't run and Google Calendar doesn't
-sync in the background.
+sync in the background. The worker writes a heartbeat to Redis every couple of seconds; when it's
+missing, the Automations and Reminders pages say the worker isn't running
+(`GET /api/v1/automations/worker`).
 
 ### 5. Run the frontend (third terminal)
 
@@ -441,7 +443,13 @@ did, filterable by area and by who did it.
 - **Outbound requests to user-supplied URLs** (own AI model): in production, private and reserved
   addresses are refused when saved and again at connect time, which defeats DNS rebinding.
 - **Request limits and headers:** bodies over 2 MiB are refused; a CSP, `X-Frame-Options: DENY`,
-  `nosniff`, a strict referrer policy and (in production) HSTS are sent.
+  `nosniff`, a strict referrer policy and (in production) HSTS are sent. In production the CSP
+  also lets scripts load only from the app's own site and lets the page connect only to it, so
+  injected markup can't pull in a remote script or send data elsewhere (an end-to-end test
+  checks that no page trips it).
+- **Safe production settings:** with `APP_ENV=production` the backend refuses to start if
+  `SECRET_KEY` is shorter than 32 characters or `APP_BASE_URL` isn't `https://`. Configuration
+  errors never print the values they were given, so secrets can't leak into logs that way.
 - **Audit log:** sign-ins, failed sign-ins, password changes, session revocations and changes
   made by you or the assistant are recorded in `activity_logs`.
 - **Email:** notifications go only to addresses their owner confirmed through a signed,

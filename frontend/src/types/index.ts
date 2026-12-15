@@ -69,6 +69,7 @@ export type AutomationKind = AutomationWorkflow["kind"];
 export type AutomationSchedule = Schemas["ScheduleIn"];
 export type AutomationRunBrief = Schemas["RunBrief"];
 export type AutomationRun = Schemas["RunOut"];
+export type WorkerStatus = Schemas["WorkerStatusOut"];
 export type AutomationRunStep = Schemas["RunStepOut"];
 
 export type Memory = Schemas["MemoryOut"];

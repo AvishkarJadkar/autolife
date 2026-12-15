@@ -197,7 +197,7 @@ function AIModelForm({ settings }: { settings: Settings }) {
               onClick={() => pick(p.id)}
               className={cn(
                 "hover:bg-muted/50 grid gap-0.5 rounded-lg border p-3 text-left transition-colors",
-                provider === p.id && "border-foreground/40 bg-muted/60 ring-foreground/10 ring-2",
+                provider === p.id && "border-brand bg-brand/8",
               )}
             >
               <span className="text-sm font-medium">{p.name}</span>
@@ -276,7 +276,7 @@ function AIModelForm({ settings }: { settings: Settings }) {
           </p>
         )}
         {test && !runTest.isPending && (
-          <p className={cn("flex items-start gap-2 text-sm", test.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")}>
+          <p className={cn("flex items-start gap-2 text-sm", test.ok ? "text-success" : "text-destructive")}>
             {test.ok ? <Check className="mt-0.5 size-4 shrink-0" /> : <CircleAlert className="mt-0.5 size-4 shrink-0" />}
             <span>
               {test.message}
@@ -297,7 +297,7 @@ function AIModelForm({ settings }: { settings: Settings }) {
 function CurrentModel({ settings }: { settings: Settings }) {
   const own = settings.own;
   const text = own
-    ? `Your own model: ${own.label} · ${own.model}`
+    ? `Your own model: ${own.label} (${own.model})`
     : settings.server.available
       ? `AutoLife's model: ${settings.server.model}`
       : "No AI model connected yet. Add your own below.";

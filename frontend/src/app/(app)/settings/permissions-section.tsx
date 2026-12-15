@@ -150,7 +150,7 @@ function ToolGroups({ groups, tools }: { groups: string[]; tools: ToolPermission
         if (items.length === 0) return null;
         return (
           <div key={group} className="grid gap-1">
-            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{group}</h3>
+            <h3 className="text-muted-foreground text-sm font-medium">{group}</h3>
             <ul className="divide-y">
               {items.map((t) => (
                 <ToolRow key={t.name} tool={t} />
@@ -201,7 +201,7 @@ function ToolRow({ tool }: { tool: ToolPermission }) {
         <span className="text-muted-foreground text-xs">
           {tool.description}
           {tool.pending_approvals > 0 &&
-            ` · ${tool.pending_approvals} waiting for your approval`}
+            `, ${tool.pending_approvals} waiting for your approval`}
         </span>
       </div>
       <ToggleGroup

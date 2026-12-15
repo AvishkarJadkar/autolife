@@ -98,7 +98,7 @@ export function JournalView() {
       {stats.data && stats.data.total_entries > 0 && (
         <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
           <span className="flex items-center gap-1.5">
-            <Flame className={cn("size-4", stats.data.streak_days ? "text-amber-500" : "text-muted-foreground")} />
+            <Flame className={cn("size-4", stats.data.streak_days ? "text-warning" : "text-muted-foreground")} />
             <span className="font-medium tabular-nums">{stats.data.streak_days}</span>
             <span className="text-muted-foreground">day streak</span>
           </span>
@@ -126,7 +126,7 @@ export function JournalView() {
                   onClick={() => setTag(tag === t ? "" : t)}
                   className={cn(
                     "rounded-full border px-2 py-0.5 text-xs transition-colors",
-                    tag === t ? "bg-foreground text-background border-transparent" : "text-muted-foreground hover:text-foreground",
+                    tag === t ? "bg-primary text-primary-foreground border-transparent" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   #{t}
@@ -148,7 +148,7 @@ export function JournalView() {
             ) : null
           ) : (
             groups.map(([month, entries]) => (
-              <section key={month} className="grid gap-0.5">
+              <section key={month} className="stagger grid gap-0.5">
                 <h2 className="text-muted-foreground px-2 pt-2 pb-1 text-xs font-medium">
                   {formatDay(`${month}-01`, { month: "long", year: "numeric" })}
                 </h2>
@@ -203,11 +203,11 @@ export function JournalView() {
                       {formatDay(selected.data.entry_date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
                       {selected.data.mood && (
                         <span className="flex items-center gap-1">
-                          · <MoodIcon mood={selected.data.mood} /> {MOODS[selected.data.mood - 1]?.label}
+                          <MoodIcon mood={selected.data.mood} /> {MOODS[selected.data.mood - 1]?.label}
                         </span>
                       )}
                     </p>
-                    {selected.data.title && <h2 className="text-xl font-semibold">{selected.data.title}</h2>}
+                    {selected.data.title && <h2 className="font-display text-3xl">{selected.data.title}</h2>}
                   </div>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="icon-sm" aria-label="Edit entry" onClick={() => nav({ mode: "edit" })}>
@@ -233,6 +233,7 @@ export function JournalView() {
           ) : (
             <EmptyState
               icon={NotebookPen}
+              figure={list.data?.total ? undefined : "basket"}
               title={wroteToday ? "You've written today" : "Nothing written today"}
               description={
                 list.data?.total
@@ -244,7 +245,7 @@ export function JournalView() {
                   <Plus /> {wroteToday ? "New entry" : "Write today's entry"}
                 </Button>
               }
-              className="rounded-xl border border-dashed"
+              className="rounded-xl"
             />
           )}
         </main>

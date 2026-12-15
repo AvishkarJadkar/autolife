@@ -19,6 +19,18 @@
       "port": 8000
     },
     {
+      "name": "worker",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "--directory",
+        "backend",
+        "python",
+        "-m",
+        "app.worker"
+      ]
+    },
+    {
       "name": "web",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

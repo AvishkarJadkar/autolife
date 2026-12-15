@@ -86,7 +86,7 @@ function Item({ n, onDone }: { n: Notification; onDone: () => void }) {
         {n.body && <span className="text-muted-foreground block truncate text-xs">{n.body}</span>}
         <span className="text-muted-foreground block text-[11px]">
           {relativeInstant(n.created_at, user.profile.timezone, user.preferences.time_format, now)}
-          {n.data?.late ? " · delivered late" : ""}
+          {n.data?.late ? ", delivered late" : ""}
         </span>
       </span>
       {!n.read_at && <span className="bg-brand mt-1.5 size-1.5 shrink-0 rounded-full" aria-label="Unread" />}

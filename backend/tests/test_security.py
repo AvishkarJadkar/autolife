@@ -64,11 +64,57 @@ async def test_oversized_request_body_is_refused(authed):
     assert r.status_code == 413
 
 
+_STRONG_KEY = "k" * 48
+
+
+def _production(**overrides) -> Settings:
+    base = get_settings().model_dump()
+    values = {
+        **base,
+        "app_env": "production",
+        "secret_key": _STRONG_KEY,
+        "app_base_url": "https://autolife.example.com",
+        **overrides,
+    }
+    return Settings(**values)
+
+
 def test_cookies_are_always_secure_in_production():
     base = get_settings()
-    prod = Settings(**{**base.model_dump(), "app_env": "production", "cookie_secure": False})
+    prod = _production(cookie_secure=False)
     assert prod.effective_cookie_secure is True
     assert base.model_copy(update={"cookie_secure": False}).effective_cookie_secure is False
+
+
+def test_production_refuses_a_short_secret_key():
+    with pytest.raises(ValueError, match="at least 32 characters"):
+        _production(secret_key="x" * 31)
+    assert _production(secret_key="x" * 32).secret_key == "x" * 32
+
+
+def test_settings_errors_never_echo_secret_values():
+    secret = "do-not-print-" + "z" * 40
+    with pytest.raises(ValueError) as exc:
+        _production(secret_key="x" * 31, smtp_password=secret)
+    assert secret not in str(exc.value)
+    assert "x" * 31 not in str(exc.value)
+
+
+def test_production_refuses_plain_http_base_url():
+    with pytest.raises(ValueError, match="must start with https://"):
+        _production(app_base_url="http://autolife.example.com")
+
+
+def test_development_allows_local_settings():
+    dev = Settings(
+        **{
+            **get_settings().model_dump(),
+            "app_env": "development",
+            "secret_key": "x" * 16,
+            "app_base_url": "http://localhost:3000",
+        }
+    )
+    assert dev.is_production is False
 
 
 @pytest.mark.parametrize(

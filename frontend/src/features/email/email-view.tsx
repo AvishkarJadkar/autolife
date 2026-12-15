@@ -110,7 +110,7 @@ export function EmailView() {
     return (
       <Page>
         {header}
-        <div className="bg-card rounded-xl border">
+        <div className="bg-card ring-hairline rounded-xl ring-1">
           <EmptyState
             icon={reauth ? CircleAlert : Mail}
             title={
@@ -193,7 +193,7 @@ export function EmailView() {
           {threadId ? (
             <ThreadReader key={threadId} id={threadId} onBack={() => nav({ thread: null })} />
           ) : (
-            <div className="bg-card hidden h-full min-h-80 rounded-xl border md:block">
+            <div className="bg-card ring-hairline hidden h-full min-h-80 rounded-xl ring-1 md:block">
               <EmptyState icon={Inbox} title="Select a conversation" description="Read it here, summarise it, reply or turn it into a task." />
             </div>
           )}
@@ -216,7 +216,7 @@ export function EmailView() {
 function ReadSyncNotice({ features }: { features: GoogleFeature[] }) {
   const connect = useConnectGoogle();
   return (
-    <div className="bg-muted/40 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm">
+    <div className="bg-muted/50 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm">
       <span className="text-muted-foreground">
         Reconnect Google once so opened emails are marked as read in Gmail too. AutoLife now asks for permission to change
         read status (it never deletes mail).
@@ -260,7 +260,7 @@ function ThreadList({
   if (threads.isError) return <ErrorState message={errorMessage(threads.error)} onRetry={() => threads.refetch()} />;
   if (!items.length)
     return (
-      <div className="bg-card rounded-xl border">
+      <div className="bg-card ring-hairline rounded-xl ring-1">
         <EmptyState
           icon={view === "needs_reply" ? MailQuestion : Inbox}
           title={q ? "No matching email" : view === "needs_reply" ? "Nothing waiting on you" : "No email here"}
@@ -280,7 +280,7 @@ function ThreadList({
           Recent conversations where someone else wrote last and seems to expect an answer. It&apos;s a best guess, not a rule.
         </p>
       )}
-      <ul className="bg-card divide-y overflow-hidden rounded-xl border">
+      <ul className="stagger bg-card ring-hairline divide-hairline divide-y overflow-hidden rounded-xl ring-1">
         {items.map((t) => (
           <ThreadRow key={t.id} thread={t} active={t.id === selected} onClick={() => onSelect(t.id)} />
         ))}
@@ -345,7 +345,7 @@ function ThreadRow({ thread, active, onClick }: { thread: ThreadSummary; active:
         <span className="text-muted-foreground flex min-w-0 items-start gap-2 pl-3.5 text-xs">
           <span className="line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere]">{thread.snippet}</span>
           {thread.needs_reply && (
-            <span className="shrink-0 rounded-full border border-amber-500/40 px-1.5 py-px text-[0.65rem] text-amber-700 dark:text-amber-400">
+            <span className="shrink-0 rounded-full border border-warning/40 px-1.5 py-px text-[0.65rem] text-warning-ink">
               Needs reply
             </span>
           )}
@@ -412,14 +412,14 @@ function ThreadReader({ id, onBack }: { id: string; onBack: () => void }) {
   const tomorrow = addDays(todayIn(tz), 1);
 
   return (
-    <article className="bg-card grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-xl border p-4 md:p-5">
+    <article className="bg-card ring-hairline grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-xl p-4 ring-1 md:p-6">
       <div className="flex items-start gap-2">
         <Button variant="ghost" size="icon" className="-ml-2 size-8 shrink-0 md:hidden" onClick={onBack} aria-label="Back to list">
           <ArrowLeft />
         </Button>
         <div className="grid min-w-0 flex-1 gap-1">
-          <h2 className="text-lg leading-snug font-semibold break-words">{t.subject || "(no subject)"}</h2>
-          {t.needs_reply && <p className="text-xs text-amber-700 dark:text-amber-400">Looks like this is waiting for your reply</p>}
+          <h2 className="font-display text-2xl leading-snug break-words">{t.subject || "(no subject)"}</h2>
+          {t.needs_reply && <p className="text-xs text-warning-ink">Looks like this is waiting for your reply</p>}
         </div>
       </div>
 
@@ -504,7 +504,7 @@ function ThreadReader({ id, onBack }: { id: string; onBack: () => void }) {
       </div>
 
       {summarize.data && (
-        <div className="bg-muted/40 grid gap-1.5 rounded-lg border p-3 text-sm">
+        <div className="bg-muted/50 grid gap-1.5 rounded-lg p-3 text-sm">
           <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
             <Sparkles className="size-3.5" /> AI summary{summarize.data.cached ? " (saved)" : ""}
           </span>
@@ -532,7 +532,7 @@ function MessageItem({ message: m, defaultOpen }: { message: ThreadDetail["messa
   const { day } = dateToZoned(m.date, tz);
   const when = `${relativeDay(day, todayIn(tz))} ${formatInstant(m.date, tz, user.preferences.time_format)}`;
   return (
-    <li className={cn("min-w-0 rounded-lg border", m.is_from_me && "bg-muted/30")}>
+    <li className={cn("bg-background/70 min-w-0 rounded-lg", m.is_from_me && "bg-muted/50")}>
       <button type="button" onClick={() => setOpen((o) => !o)} className="grid w-full gap-0.5 px-3 py-2.5 text-left" aria-expanded={open}>
         <span className="flex items-baseline gap-2">
           <span className="min-w-0 flex-1 truncate text-sm font-medium">
@@ -550,7 +550,7 @@ function MessageItem({ message: m, defaultOpen }: { message: ThreadDetail["messa
         )}
       </button>
       {open && (
-        <div className="grid min-w-0 gap-3 border-t p-3">
+        <div className="border-hairline grid min-w-0 gap-3 border-t p-3">
           {m.html ? (
             <EmailFrame html={m.html} />
           ) : (
@@ -694,7 +694,7 @@ function Attachments({ message: m }: { message: EmailMessage }) {
               <a
                 href={`/api/v1/email/messages/${m.id}/attachments/${encodeURIComponent(a.part_id)}`}
                 download={a.filename}
-                className="hover:bg-muted/60 flex max-w-72 items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors"
+                className="hover:bg-muted/60 ring-hairline flex max-w-72 items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1 transition-colors"
                 title={`Download ${a.filename}`}
               >
                 <Icon className="text-muted-foreground size-4 shrink-0" />

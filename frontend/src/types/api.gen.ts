@@ -1388,6 +1388,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automations/worker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Worker
+         * @description Whether a background worker is running. Without one, queued runs wait.
+         */
+        get: operations["worker_api_v1_automations_worker_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automations/{kind}": {
         parameters: {
             query?: never;
@@ -3372,6 +3392,16 @@ export interface components {
         VerifyEmailRequest: {
             /** Token */
             token: string;
+        };
+        /**
+         * WorkerStatusOut
+         * @description Whether a background worker is running. Runs only start while one is.
+         */
+        WorkerStatusOut: {
+            /** Running */
+            running: boolean;
+            /** Last Seen */
+            last_seen: string | null;
         };
         /** WorkflowOut */
         WorkflowOut: {
@@ -6530,6 +6560,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkflowOut"][];
+                };
+            };
+        };
+    };
+    worker_api_v1_automations_worker_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkerStatusOut"];
                 };
             };
         };

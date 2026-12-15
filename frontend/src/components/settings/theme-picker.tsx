@@ -28,7 +28,7 @@ export function ThemePicker({ value, onChange }: { value: Theme; onChange: (t: T
           }}
           className={cn(
             "flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-            value === v ? "border-foreground bg-muted/60" : "hover:bg-muted/50",
+            value === v ? "border-brand bg-brand/8" : "hover:bg-muted/50",
           )}
         >
           <Icon className="size-4" />

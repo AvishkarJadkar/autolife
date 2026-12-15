@@ -20,6 +20,7 @@ import type { Reminder } from "@/types";
 import { useCompleteReminder, useReminders, useUpdateReminder, type ReminderView } from "./api";
 import { ReminderDialog, type ReminderDialogState } from "./reminder-dialog";
 import { SnoozeMenu } from "./snooze-menu";
+import { WorkerNotice } from "@/features/automations/worker-notice";
 
 const VIEWS: { id: ReminderView; label: string }[] = [
   { id: "upcoming", label: "Upcoming" },
@@ -62,7 +63,9 @@ export function RemindersView() {
         }
       />
 
-      <nav aria-label="Reminder views" className="mb-5 flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
+      <WorkerNotice affects="Reminders aren't delivered while it's down." />
+
+      <nav aria-label="Reminder views" className="border-hairline mb-6 flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
         {VIEWS.map((v) => {
           const active = v.id === view;
           const count = v.id === "attention" ? attention.data?.length : undefined;
@@ -75,13 +78,13 @@ export function RemindersView() {
               className={cn(
                 "-mb-px flex items-center gap-1.5 border-b-2 px-3 pb-2.5 text-sm whitespace-nowrap transition-colors",
                 active
-                  ? "border-foreground text-foreground font-medium"
+                  ? "border-brand text-foreground font-medium"
                   : "text-muted-foreground hover:text-foreground border-transparent",
               )}
             >
               {v.label}
               {!!count && (
-                <span className="rounded-full bg-amber-500/15 px-1.5 text-[11px] text-amber-700 tabular-nums dark:text-amber-400">
+                <span className="rounded-full bg-warning/15 px-1.5 text-xs text-warning-ink tabular-nums">
                   {count}
                 </span>
               )}
@@ -91,7 +94,7 @@ export function RemindersView() {
       </nav>
 
       {linkedId && linked.data && (
-        <div className="mb-5 rounded-xl border p-1">
+        <div className="bg-card ring-hairline mb-6 rounded-xl p-1 ring-1">
           <ReminderRow reminder={linked.data} onEdit={(r) => setDialog({ mode: "edit", reminder: r })} />
           <div className="flex justify-end px-2 pb-1">
             <Button variant="ghost" size="xs" onClick={() => setParam("reminder", null)}>
@@ -127,7 +130,7 @@ export function RemindersView() {
           <EmptyState icon={BellOff} title="No finished reminders" />
         )
       ) : (
-        <div className="grid">
+        <div className="stagger grid">
           {list.data.map((r) => (
             <ReminderRow key={r.id} reminder={r} onEdit={(x) => setDialog({ mode: "edit", reminder: x })} />
           ))}
@@ -166,7 +169,7 @@ function ReminderRow({ reminder: r, onEdit }: { reminder: Reminder; onEdit: (r: 
       <span
         className={cn(
           "flex size-8 shrink-0 items-center justify-center rounded-lg border",
-          fired && "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+          fired && "border-warning/40 bg-warning/10 text-warning-ink",
           finished && "text-muted-foreground",
         )}
       >
@@ -176,14 +179,14 @@ function ReminderRow({ reminder: r, onEdit }: { reminder: Reminder; onEdit: (r: 
         <p className={cn("truncate text-sm", finished && "text-muted-foreground line-through")}>{r.title}</p>
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
           <span>{when}</span>
-          {r.snoozed_until && !finished && <span>· snoozed</span>}
+          {r.snoozed_until && !finished && <span>Snoozed</span>}
           {r.recurrence_rule && (
             <span className="inline-flex items-center gap-1">
               <Repeat className="size-3" />
               {describeRule(r.recurrence_rule)}
             </span>
           )}
-          {r.notes && <span className="truncate">· {r.notes}</span>}
+          {r.notes && <span className="truncate">{r.notes}</span>}
         </p>
       </div>
       <div className="flex items-center gap-0.5">

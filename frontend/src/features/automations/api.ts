@@ -8,6 +8,7 @@ import type {
   AutomationRunBrief,
   AutomationSchedule,
   AutomationWorkflow,
+  WorkerStatus,
 } from "@/types";
 
 export const automationKeys = {
@@ -15,12 +16,22 @@ export const automationKeys = {
   workflows: ["automations", "workflows"] as const,
   runs: ["automations", "runs"] as const,
   run: (id: string) => ["automations", "run", id] as const,
+  worker: ["automations", "worker"] as const,
 };
 
 const ACTIVE = new Set(["queued", "running"]);
 
 export function isActive(status: string) {
   return ACTIVE.has(status);
+}
+
+/** Whether a background worker is running; checked every 10 s while a page that needs it is open. */
+export function useWorkerStatus() {
+  return useQuery({
+    queryKey: automationKeys.worker,
+    queryFn: () => api<WorkerStatus>("/automations/worker"),
+    refetchInterval: 10_000,
+  });
 }
 
 export function useWorkflows() {

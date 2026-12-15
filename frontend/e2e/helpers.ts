@@ -55,8 +55,26 @@ export const APP_PAGES = [
   "/settings?tab=account",
 ];
 
-/** Wait until the page has finished loading its data (no skeletons left). */
+/** Wait until the page has finished loading its data (no skeletons left) and animating. */
 export async function settled(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
+  await animationsDone(page);
+}
+
+/** Wait for entrance animations (finite ones; spinners loop forever) to finish. Measuring
+ *  colour contrast mid-fade sees half-transparent text and reports false failures.
+ *  Scroll-driven fades follow the scroll position rather than the clock, so they never finish;
+ *  they are skipped (below the fold they are fully transparent, which axe treats as hidden). */
+export async function animationsDone(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.timeline !== document.timeline ||
+          a.playState !== "running" ||
+          a.effect?.getComputedTiming().endTime === Infinity,
+      ),
+  );
 }

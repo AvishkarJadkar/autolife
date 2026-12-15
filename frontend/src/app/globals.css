@@ -1,20 +1,35 @@
+/* Hallmark · theme: vantage (steel) · genre: modern-minimal · posture: restrained · modes: dark (the theme) + light (derived)
+   type: Geologica, display at 300 with its sharpened corners ("SHRP" 100), text at 350 · accent: lime, hue 126, the one signal
+   signal: lime marks what is primary, live or found; never a heading, never a fill larger than a pill.
+   waive 80 · Hairline line figures by request of the owner; one per screen, they illustrate structure, not decoration. */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
+/* Geologica runs heavy: "medium" labels sit at 440 and "semibold" at 520, so emphasis stays quiet. */
+@theme {
+  --font-weight-medium: 440;
+  --font-weight-semibold: 520;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geologica), ui-sans-serif, system-ui, sans-serif;
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-canvas: var(--canvas);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: var(--font-geologica), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-geologica), ui-sans-serif, system-ui, sans-serif;
+  --color-hairline: var(--hairline);
+  --shadow-float: var(--elev-float);
+  --ease-calm: var(--motion-out);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -53,83 +68,114 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Dark is Vantage "steel": blue-black ground (hue 235), pale steel ink, one lime signal.
+   Light is the same instrument by day: cool near-white paper, steel ink, the lime deepened so it
+   still reads as text and as a switch on white. Flat depth: a step in lightness, never a shadow. */
 :root {
-  --canvas: oklch(0.985 0.002 270);
-  --brand: oklch(0.52 0.15 275);
-  --brand-foreground: oklch(0.985 0 0);
-  --success: oklch(0.6 0.13 155);
-  --warning: oklch(0.72 0.15 70);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.505 0.213 27.518);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 270);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light;
+  /* By day: warm linen paper and charcoal ink rather than white and black, with the sage-lime
+     signal. Hues sit near 80 (warm stone); only the accents carry colour. */
+  --canvas: oklch(0.948 0.009 85);
+  --brand: oklch(0.51 0.14 131);
+  --brand-foreground: oklch(0.985 0.012 126);
+  --success: oklch(0.51 0.14 131);
+  --warning: oklch(0.72 0.14 70);
+  --warning-ink: oklch(0.49 0.11 65);
+  --background: oklch(0.966 0.008 85);
+  --foreground: oklch(0.27 0.014 65);
+  --card: oklch(0.983 0.006 85);
+  --card-foreground: oklch(0.27 0.014 65);
+  --popover: oklch(0.988 0.005 85);
+  --popover-foreground: oklch(0.27 0.014 65);
+  /* By day the primary is the deep lime, so every primary button is the same green. */
+  --primary: oklch(0.51 0.14 131);
+  --primary-foreground: oklch(0.985 0.012 126);
+  --secondary: oklch(0.928 0.011 85);
+  --secondary-foreground: oklch(0.28 0.014 65);
+  --muted: oklch(0.93 0.01 85);
+  --muted-foreground: oklch(0.47 0.016 65);
+  --accent: oklch(0.92 0.012 85);
+  --accent-foreground: oklch(0.28 0.014 65);
+  --destructive: oklch(0.52 0.19 28);
+  --border: oklch(0.87 0.013 80);
+  --hairline: oklch(0.895 0.011 80);
+  --input: oklch(0.845 0.014 80);
+  --ring: oklch(0.51 0.14 131);
+  --chart-1: oklch(0.52 0.07 240);
+  --chart-2: oklch(0.55 0.1 165);
+  --chart-3: oklch(0.7 0.13 70);
+  --chart-4: oklch(0.58 0.13 30);
+  --chart-5: oklch(0.55 0.08 295);
+  --radius: 0.375rem;
+  --elev-float: 0 0 0 1px oklch(0.3 0.02 65 / 0.08), 0 12px 32px -12px oklch(0.3 0.02 65 / 0.22);
+  --motion-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --tick: 10px;
+  --sidebar: oklch(0.942 0.01 85);
+  --sidebar-foreground: oklch(0.27 0.014 65);
+  --sidebar-primary: oklch(0.51 0.14 131);
+  --sidebar-primary-foreground: oklch(0.985 0.012 126);
+  --sidebar-accent: oklch(0.905 0.013 85);
+  --sidebar-accent-foreground: oklch(0.27 0.014 65);
+  --sidebar-border: oklch(0.88 0.012 80);
+  --sidebar-ring: oklch(0.51 0.14 131);
+  /* The point cloud's ramp, low to high: by day low points are faint and high points are ink. */
+  --point-lo: oklch(0.68 0.018 75);
+  --point-mid: oklch(0.52 0.02 72);
+  --point-hi: oklch(0.3 0.016 65);
 }
 
 .dark {
-  --canvas: oklch(0.155 0.003 270);
-  --brand: oklch(0.7 0.13 275);
-  --brand-foreground: oklch(0.16 0 0);
-  --success: oklch(0.72 0.13 155);
-  --warning: oklch(0.8 0.14 75);
-  --background: oklch(0.175 0.003 270);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.195 0.003 270);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0.003 270);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.155 0.003 270);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.7 0.13 275);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --canvas: oklch(0.135 0.012 235);
+  --brand: oklch(0.89 0.19 126);
+  --brand-foreground: oklch(0.19 0.04 126);
+  --success: oklch(0.86 0.18 126);
+  --warning: oklch(0.8 0.12 75);
+  --warning-ink: oklch(0.84 0.1 75);
+  --background: oklch(0.15 0.013 235);
+  --foreground: oklch(0.95 0.006 230);
+  --card: oklch(0.17 0.014 235);
+  --card-foreground: oklch(0.95 0.006 230);
+  --popover: oklch(0.205 0.016 235);
+  --popover-foreground: oklch(0.95 0.006 230);
+  --primary: oklch(0.89 0.19 126);
+  --primary-foreground: oklch(0.19 0.04 126);
+  --secondary: oklch(0.21 0.016 235);
+  --secondary-foreground: oklch(0.95 0.006 230);
+  --muted: oklch(0.205 0.015 235);
+  --muted-foreground: oklch(0.7 0.016 230);
+  --accent: oklch(0.22 0.016 235);
+  --accent-foreground: oklch(0.95 0.006 230);
+  --destructive: oklch(0.7 0.16 25);
+  --border: oklch(0.3 0.015 235);
+  --hairline: oklch(0.27 0.014 235);
+  --input: oklch(0.34 0.016 235);
+  --ring: oklch(0.89 0.19 126);
+  --chart-1: oklch(0.74 0.06 232);
+  --chart-2: oklch(0.76 0.1 165);
+  --chart-3: oklch(0.8 0.11 75);
+  --chart-4: oklch(0.72 0.11 30);
+  --chart-5: oklch(0.72 0.07 295);
+  --elev-float: 0 0 0 1px oklch(0.3 0.015 235), 0 24px 48px -16px oklch(0.05 0.01 235 / 0.8);
+  /* By night low points are deep steel and high points near white. */
+  --point-lo: oklch(0.42 0.04 245);
+  --point-mid: oklch(0.7 0.04 232);
+  --point-hi: oklch(0.96 0.02 215);
+  --sidebar: oklch(0.135 0.012 235);
+  --sidebar-foreground: oklch(0.95 0.006 230);
+  --sidebar-primary: oklch(0.89 0.19 126);
+  --sidebar-primary-foreground: oklch(0.19 0.04 126);
+  --sidebar-accent: oklch(0.2 0.015 235);
+  --sidebar-accent-foreground: oklch(0.95 0.006 230);
+  --sidebar-border: oklch(0.24 0.014 235);
+  --sidebar-ring: oklch(0.89 0.19 126);
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 @layer base {
@@ -145,18 +191,82 @@
 }
 
 @layer base {
+  /* No overflow on html or body. Dialogs and side panels lock scrolling by setting overflow on
+     body; if html also clipped, that lock couldn't pass to the window, body would become its own
+     scroll box and the sticky sidebar would slide out of view. Wide content is clipped by the
+     landing root and the app's content column instead. */
+  /* Edge draws its own reveal and clear buttons inside password and text fields; our password field
+     has its own eye, so the browser's would sit beside it. */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+  html {
+    font-synthesis: none;
+    font-weight: 350;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
   ::selection {
-    background: color-mix(in oklch, var(--brand) 25%, transparent);
+    background: color-mix(in oklch, var(--brand) 22%, transparent);
   }
   h1, h2, h3 {
     letter-spacing: -0.015em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* Body text on dark reads optically heavier; take a little weight off. */
+  .dark body {
+    -webkit-font-smoothing: antialiased;
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
+}
+
+/* Display type: Geologica with its corners sharpened, at a light weight; headings only. */
+@layer components {
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 350;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+  }
+  /* Figures: tabular, with the unit a step smaller and muted after a thin space. */
+  .num { font-variant-numeric: tabular-nums; }
+  .num .u { color: var(--muted-foreground); font-size: 0.75em; }
+  /* Frames drawn only at their corners. */
+  .ticks { position: relative; }
+  .ticks::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: 1px solid var(--input);
+    -webkit-mask: conic-gradient(at var(--tick) var(--tick), transparent 75%, #000 0) 0 0 / calc(100% - var(--tick)) calc(100% - var(--tick));
+    mask: conic-gradient(at var(--tick) var(--tick), transparent 75%, #000 0) 0 0 / calc(100% - var(--tick)) calc(100% - var(--tick));
+  }
+  /* Arrival is quick: a page that has its data should feel there, not on its way. */
+  .enter { animation: enter-up 200ms var(--motion-out) backwards; }
+  .stagger > * { animation: enter-up 240ms var(--motion-out) backwards; }
+  .stagger > :nth-child(2) { animation-delay: 20ms; }
+  .stagger > :nth-child(3) { animation-delay: 40ms; }
+  .stagger > :nth-child(4) { animation-delay: 60ms; }
+  .stagger > :nth-child(5) { animation-delay: 80ms; }
+  .stagger > :nth-child(6) { animation-delay: 100ms; }
+  .stagger > :nth-child(n + 7) { animation-delay: 120ms; }
+  .rule-t { border-top: 1px solid var(--hairline); }
+  .rule-b { border-bottom: 1px solid var(--hairline); }
 }
 
 /* Rendered Markdown (journal). Deliberately quiet: reads like a notebook, not a web page. */

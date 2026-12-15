@@ -76,9 +76,9 @@ export function ConnectionsSection() {
         }
       >
         {!google.configured ? (
-          <div className="grid gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm">
+          <div className="bg-warning/8 grid gap-2 rounded-lg p-4 text-sm">
             <p className="flex items-center gap-2 font-medium">
-              <AlertTriangle className="size-4 text-amber-500" /> Requires setup on the server
+              <AlertTriangle className="size-4 text-warning" /> Requires setup on the server
             </p>
             <p className="text-muted-foreground">{google.setup_message}</p>
             <p className="text-muted-foreground">
@@ -93,7 +93,7 @@ export function ConnectionsSection() {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span className="font-medium">{account.email}</span>
               {account.status === "active" ? (
-                <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+                <span className="flex items-center gap-1 text-xs text-success">
                   <Check className="size-3.5" /> Connected
                 </span>
               ) : (
@@ -101,14 +101,14 @@ export function ConnectionsSection() {
               )}
             </div>
             {account.status !== "active" && (
-              <div className="border-destructive/30 bg-destructive/5 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
+              <div className="bg-destructive/8 flex flex-wrap items-center justify-between gap-3 rounded-lg p-3 text-sm">
                 <span>{account.last_error ?? "Google no longer accepts the saved sign-in."}</span>
                 <Button size="sm" onClick={() => startConnect(account.features)} disabled={connect.isPending}>
                   Reconnect
                 </Button>
               </div>
             )}
-            <ul className="divide-y rounded-lg border">
+            <ul className="divide-hairline rule-t rule-b divide-y">
               {FEATURES.map((f) => {
                 const on = account.features.includes(f.id);
                 return (

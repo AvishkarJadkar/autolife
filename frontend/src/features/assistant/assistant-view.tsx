@@ -12,8 +12,7 @@ import {
   Pencil,
   Search,
   Square,
-  Trash2,
-} from "lucide-react";
+  Trash2, ArrowUpRight } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
@@ -233,8 +232,8 @@ function ConversationList({
             <div
               key={c.id}
               className={cn(
-                "group hover:bg-muted/60 flex items-center rounded-lg transition-colors",
-                activeId === c.id && "bg-muted",
+                "group hover:bg-muted/60 relative flex items-center rounded-lg transition-colors",
+                activeId === c.id && "bg-muted before:bg-brand before:absolute before:inset-y-2 before:-left-1 before:w-0.5 before:rounded-full",
               )}
             >
               {renaming?.id === c.id ? (
@@ -501,7 +500,7 @@ function ChatPane({
         </div>
       </div>
 
-      <div className="bg-canvas/80 border-t px-5 py-3 backdrop-blur">
+      <div className="bg-canvas rule-t px-5 py-3">
         <form
           className="mx-auto grid w-full max-w-3xl gap-1.5"
           onSubmit={(e) => {
@@ -509,7 +508,7 @@ function ChatPane({
             void send(draft);
           }}
         >
-          <div className="bg-background focus-within:ring-ring/40 flex items-end gap-2 rounded-xl border p-2 shadow-xs focus-within:ring-2">
+          <div className="bg-card ring-hairline focus-within:ring-ring flex items-end gap-2 rounded-2xl p-2 ring-1 transition-shadow focus-within:ring-2">
             <Textarea
               ref={inputRef}
               value={draft}
@@ -537,8 +536,9 @@ function ChatPane({
               </Button>
             )}
           </div>
-          <p className="text-muted-foreground text-center text-[11px]">
-            {model ? `${model} · ` : ""}Changes that matter wait for your approval. The assistant can make mistakes.
+          <p className="text-muted-foreground text-center text-xs">
+            Changes that matter wait for your approval. The assistant can make mistakes.
+            {model && <span className="ml-1">Model: {model}.</span>}
           </p>
         </form>
       </div>
@@ -548,32 +548,34 @@ function ChatPane({
 
 function Welcome({ name, onPick }: { name: string; onPick: (s: string) => void }) {
   return (
-    <div className="grid gap-6 pt-[12vh]">
-      <div className="grid gap-1 text-center">
-        <h1 className="text-xl font-semibold">How can I help, {name.split(" ")[0]}?</h1>
-        <p className="text-muted-foreground text-sm">
+    <div className="grid gap-8 pt-[10vh]">
+      <div className="grid gap-3">
+        <h1 className="font-display text-4xl">How can I help, {name.split(" ")[0]}?</h1>
+        <p className="text-muted-foreground max-w-lg leading-relaxed">
           I can see your tasks, calendar, reminders, journal and goals, and act on them with your approval.
         </p>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <ul aria-label="Suggestions" className="rule-t grid">
         {SUGGESTIONS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => onPick(s)}
-            className="bg-card hover:bg-muted/60 rounded-xl border px-4 py-3 text-left text-sm transition-colors"
-          >
-            {s}
-          </button>
+          <li key={s} className="rule-b">
+            <button
+              type="button"
+              onClick={() => onPick(s)}
+              className="group hover:bg-muted/50 flex w-full items-center justify-between gap-4 rounded-lg px-2 py-3.5 text-left transition-colors"
+            >
+              <span className="font-display text-lg leading-snug">“{s}”</span>
+              <ArrowUpRight aria-hidden className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-colors" />
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
 
 function UserBubble({ text }: { text: string }) {
   return (
-    <div className="bg-muted ml-auto max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm whitespace-pre-wrap">
+    <div className="bg-secondary text-secondary-foreground ml-auto max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap">
       {text}
     </div>
   );
@@ -603,7 +605,7 @@ function Transcript({ detail, timezone, timeFormat }: { detail: ConversationDeta
     if (m.role === "event") {
       return (
         <p key={m.id} className="text-muted-foreground text-center text-xs">
-          {m.text} <span className="opacity-70">· {formatInstant(m.created_at, timezone, timeFormat, { hour: "numeric", minute: "2-digit" })}</span>
+          {m.text} <span>at {formatInstant(m.created_at, timezone, timeFormat, { hour: "numeric", minute: "2-digit" })}</span>
         </p>
       );
     }

@@ -12,10 +12,12 @@ from app.schemas.automation import (
     RunBrief,
     RunInput,
     RunOut,
+    WorkerStatusOut,
     WorkflowKind,
     WorkflowOut,
     WorkflowUpdate,
 )
+from app.services import worker_status
 from app.services.automation import AutomationService
 
 router = APIRouter(prefix="/automations", tags=["automations"])
@@ -24,6 +26,13 @@ router = APIRouter(prefix="/automations", tags=["automations"])
 @router.get("", response_model=list[WorkflowOut])
 async def list_workflows(db: DB, ctx: Ctx) -> list[WorkflowOut]:
     return await AutomationService(db, ctx).list_workflows()
+
+
+@router.get("/worker", response_model=WorkerStatusOut)
+async def worker(_ctx: Ctx) -> WorkerStatusOut:
+    """Whether a background worker is running. Without one, queued runs wait."""
+    seen = await worker_status.last_seen()
+    return WorkerStatusOut(running=seen is not None, last_seen=seen)
 
 
 @router.patch("/{kind}", response_model=WorkflowOut)

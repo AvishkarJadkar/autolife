@@ -111,7 +111,8 @@ See the README's Google section for the full setup.
 
 ## Production checklist
 
-- [ ] HTTPS only, with the domain in `APP_BASE_URL`
+- [ ] HTTPS only, with the domain in `APP_BASE_URL` (the backend refuses to start in production otherwise)
+- [ ] `SECRET_KEY` generated as shown (at least 32 characters; shorter keys are refused in production)
 - [ ] Strong, unique `SECRET_KEY`, `TOKEN_ENCRYPTION_KEY`, database and Redis passwords, stored
       in a secrets manager or a file only root can read
 - [ ] Postgres and Redis not reachable from the internet
