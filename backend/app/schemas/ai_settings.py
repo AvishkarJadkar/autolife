@@ -34,7 +34,7 @@ class UserModelOut(BaseModel):
 
 
 class AISettingsOut(BaseModel):
-    server: ServerModelOut  # the model AutoLife provides, if any
+    server: ServerModelOut  # the model Autolife provides, if any
     active: Literal["user", "server", "none"]
     own: UserModelOut | None
     # Whether this server can call private/localhost addresses (local development).

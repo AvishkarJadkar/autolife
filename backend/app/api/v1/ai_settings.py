@@ -23,7 +23,7 @@ async def save(body: AIModelIn, db: DB, ctx: Ctx) -> AISettingsOut:
 
 @router.delete("", response_model=AISettingsOut)
 async def remove(db: DB, ctx: Ctx) -> AISettingsOut:
-    """Stop using your own model and go back to AutoLife's (if the server has one)."""
+    """Stop using your own model and go back to Autolife's (if the server has one)."""
     return await ai_settings.remove(db, ctx)
 
 

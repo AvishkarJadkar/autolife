@@ -24,7 +24,7 @@ USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 BASE_SCOPES = ["openid", "email"]
 # Least privilege per feature. Gmail: read mail + send (no delete, no settings).
 GMAIL_READONLY = "https://www.googleapis.com/auth/gmail.readonly"
-# Read plus label changes. AutoLife uses it only to mark messages read/unread; it never deletes.
+# Read plus label changes. Autolife uses it only to mark messages read/unread; it never deletes.
 GMAIL_MODIFY = "https://www.googleapis.com/auth/gmail.modify"
 GMAIL_SEND = "https://www.googleapis.com/auth/gmail.send"
 FEATURE_SCOPES: dict[str, list[str]] = {

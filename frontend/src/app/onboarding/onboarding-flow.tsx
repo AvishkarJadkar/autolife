@@ -346,7 +346,7 @@ function ConnectionsOffered() {
   if (!offered.length)
     return (
       <p className="text-muted-foreground text-sm">
-        Connecting Google isn&apos;t available on this site yet. Everything in AutoLife works without it.
+        Connecting Google isn&apos;t available on this site yet. Everything in Autolife works without it.
       </p>
     );
   return (
@@ -360,7 +360,7 @@ function ConnectionsOffered() {
         )}
       </div>
       <p className="text-muted-foreground text-xs">
-        Connect any time from Settings → Connections. You&apos;ll confirm exactly what AutoLife can access on Google&apos;s
+        Connect any time from Settings → Connections. You&apos;ll confirm exactly what Autolife can access on Google&apos;s
         own page{offered.includes("gmail") ? ", and emails are only ever sent after you approve them" : ""}.
       </p>
     </>

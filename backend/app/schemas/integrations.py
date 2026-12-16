@@ -14,7 +14,7 @@ class GoogleAccountOut(BaseModel):
     connected_at: datetime
     calendar_synced_at: datetime | None
     calendar_sync_error: str | None
-    # False for accounts connected before AutoLife asked for gmail.modify: reconnect to sync
+    # False for accounts connected before Autolife asked for gmail.modify: reconnect to sync
     # read/unread with Gmail.
     gmail_read_sync: bool
 

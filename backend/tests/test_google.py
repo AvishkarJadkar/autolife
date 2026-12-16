@@ -470,7 +470,7 @@ async def test_edits_go_to_google_first(authed, google):
     assert r.status_code == 200, r.text
     assert google.events["one"]["summary"] == "Dentist checkup"
 
-    # Colour is AutoLife-only: no call to Google.
+    # Colour is Autolife-only: no call to Google.
     before = len(google.calls)
     r = await authed.patch(f"{API}/calendar/events/{ev.id}", json={"color": "rose"})
     assert r.status_code == 200 and len(google.calls) == before
@@ -684,5 +684,5 @@ async def test_deleting_account_revokes_google_and_drops_cached_mail(authed, goo
         "DELETE", f"{API}/me", json={"password": PASSWORD, "confirm": "DELETE"}
     )
     assert r.status_code in (200, 204), r.text
-    assert google.revoked  # AutoLife no longer listed under the user's Google connections
+    assert google.revoked  # Autolife no longer listed under the user's Google connections
     assert [k async for k in get_redis().scan_iter(match="gmail:meta:*")] == []

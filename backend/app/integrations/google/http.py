@@ -96,7 +96,7 @@ def raise_for_google(resp: httpx.Response, what: str) -> None:
         lowered = reason.lower()
         if "insufficient" in lowered or "scope" in lowered:
             raise GoogleAuthError(
-                "AutoLife doesn't have permission for this. Reconnect Google and allow access.",
+                "Autolife doesn't have permission for this. Reconnect Google and allow access.",
                 status=403,
             )
         if "has not been used" in lowered or "disabled" in lowered:

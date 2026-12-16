@@ -126,7 +126,7 @@ export function EmailView() {
               unavailable
                 ? "Connecting Gmail isn't available on this site yet. Tasks, calendar and everything else work without it."
                 : reauth
-                  ? "Google no longer accepts AutoLife's saved sign-in (it may have been revoked or expired)."
+                  ? "Google no longer accepts Autolife's saved sign-in (it may have been revoked or expired)."
                   : "See what needs a reply, get thread summaries, turn emails into tasks and send replies you approve."
             }
             action={
@@ -222,7 +222,7 @@ function ReadSyncNotice({ features }: { features: GoogleFeature[] }) {
   return (
     <div className="bg-muted/50 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm">
       <span className="text-muted-foreground">
-        Reconnect Google once so opened emails are marked as read in Gmail too. AutoLife now asks for permission to change
+        Reconnect Google once so opened emails are marked as read in Gmail too. Autolife now asks for permission to change
         read status (it never deletes mail).
       </span>
       <Button
@@ -385,7 +385,7 @@ function ThreadReader({ id, onBack }: { id: string; onBack: () => void }) {
   // A new thread clears any previous summary.
   useEffect(() => summarize.reset(), [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Opening a conversation marks it read, in AutoLife and (with gmail.modify) in Gmail.
+  // Opening a conversation marks it read, in Autolife and (with gmail.modify) in Gmail.
   const setUnread = useSetUnread();
   const isUnread = useIsUnread(id);
   const loaded = thread.isSuccess;

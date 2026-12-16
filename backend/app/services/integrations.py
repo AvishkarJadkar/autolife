@@ -143,7 +143,7 @@ async def complete_google_connect(
     missing = [f for f in requested if f not in granted]
     if not features:
         raise AppError(
-            "Google didn't grant the permissions AutoLife needs. Try again and allow access.",
+            "Google didn't grant the permissions Autolife needs. Try again and allow access.",
             code="google_scopes_denied",
         )
 
@@ -249,7 +249,7 @@ async def purge_email_cache(account_id: str) -> None:
 
 
 async def forget_google_for_deleted_user(db: AsyncSession, user_id: uuid.UUID) -> None:
-    """Account deletion: revoke AutoLife's access at Google (best effort) and drop cached mail.
+    """Account deletion: revoke Autolife's access at Google (best effort) and drop cached mail.
     The database rows themselves go with the user's cascade delete."""
     account = await get_google_account(db, user_id)
     if account is None:

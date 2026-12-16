@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, CalendarDays, Check, ExternalLink, Loader2, Mail, RefreshCw } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, Mail, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { GoogleButton } from "@/components/brand/google-button";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,16 +33,35 @@ const FEATURES: { id: GoogleFeature; label: string; icon: typeof Mail; descripti
     label: "Gmail",
     icon: Mail,
     description: "Inbox triage, thread summaries, emails that need a reply, drafts you approve before sending.",
-    access: "Read your email, mark it read or unread, and send email you approve. AutoLife never deletes mail or changes settings.",
+    access: "Read your email, mark it read or unread, and send email you approve. Autolife never deletes mail or changes settings.",
   },
   {
     id: "calendar",
     label: "Google Calendar",
     icon: CalendarDays,
-    description: "Your Google events appear in AutoLife and planning works around them. Edits sync both ways.",
+    description: "Your Google events appear in Autolife and planning works around them. Edits sync both ways.",
     access: "View and edit events in your primary calendar.",
   },
 ];
+
+/**
+ * In-product notice of how Google data is used, shown right where people grant access (Google's
+ * verification asks for this next to the consent step, not only in the Privacy Policy).
+ */
+function GoogleDataNotice({ calendar, gmail }: { calendar: boolean; gmail: boolean }) {
+  const what = [calendar && "calendar events", gmail && "email"].filter(Boolean).join(" and ") || "Google data";
+  return (
+    <p className="text-muted-foreground bg-muted/40 rounded-lg p-3 text-xs leading-relaxed">
+      Autolife uses your {what} only to show them here, keep them in sync and answer your requests. They are never
+      sold, used for ads or used to train AI models, and you can disconnect at any time, which deletes the copies kept
+      here. Read how Google data is handled in the{" "}
+      <Link href="/privacy#google" className="text-foreground underline underline-offset-2">
+        Privacy Policy
+      </Link>
+      .
+    </p>
+  );
+}
 
 export function ConnectionsSection() {
   const user = useCurrentUser();
@@ -113,9 +134,9 @@ export function ConnectionsSection() {
             {account.status !== "active" && (
               <div className="bg-destructive/8 flex flex-wrap items-center justify-between gap-3 rounded-lg p-3 text-sm">
                 <span>{account.last_error ?? "Google no longer accepts the saved sign-in."}</span>
-                <Button size="sm" onClick={() => startConnect(account.features)} disabled={connect.isPending}>
-                  Reconnect
-                </Button>
+                <GoogleButton onClick={() => startConnect(account.features)} disabled={connect.isPending} pending={connect.isPending}>
+                  Reconnect with Google
+                </GoogleButton>
               </div>
             )}
             <ul className="divide-hairline rule-t rule-b divide-y">
@@ -200,10 +221,13 @@ export function ConnectionsSection() {
                 </label>
               ))}
             </fieldset>
+            <GoogleDataNotice calendar={chosen.includes("calendar")} gmail={chosen.includes("gmail")} />
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={() => startConnect(chosen)} disabled={!chosen.length || connect.isPending}>
-                {connect.isPending ? <Loader2 className="animate-spin" /> : <ExternalLink />} Connect with Google
-              </Button>
+              <GoogleButton
+                onClick={() => startConnect(chosen)}
+                disabled={!chosen.length || connect.isPending}
+                pending={connect.isPending}
+              />
               <span className="text-muted-foreground text-xs">You&apos;ll confirm the access on Google&apos;s page.</span>
             </div>
           </div>
@@ -215,8 +239,8 @@ export function ConnectionsSection() {
           <AlertDialogHeader>
             <AlertDialogTitle>Disconnect Google?</AlertDialogTitle>
             <AlertDialogDescription>
-              AutoLife revokes its access at Google and deletes the saved sign-in. Copies of your Google Calendar
-              events are removed from AutoLife; nothing in your Google account is deleted.
+              Autolife revokes its access at Google and deletes the saved sign-in. Copies of your Google Calendar
+              events are removed from Autolife; nothing in your Google account is deleted.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -229,7 +253,7 @@ export function ConnectionsSection() {
                     r.revoked_at_google
                       ? toast.success("Google disconnected")
                       : toast.warning(
-                          "Disconnected here, but Google couldn't confirm the revocation. You can also remove AutoLife at myaccount.google.com/permissions.",
+                          "Disconnected here, but Google couldn't confirm the revocation. You can also remove Autolife at myaccount.google.com/permissions.",
                         ),
                   onError: (e) => toast.error(errorMessage(e)),
                 })
