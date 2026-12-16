@@ -1,0 +1,22 @@
+# Public deployment through Cloudflare Tunnel, for a domain on Cloudflare with no open ports
+# and no fixed IP (for example, running on your own PC). Replaces Caddy: Cloudflare provides HTTPS.
+#
+# 1. Cloudflare dashboard → Networking → Tunnels → Create a tunnel; copy the token from the
+#    install command and put it in .env.production as TUNNEL_TOKEN=...
+# 2. docker compose -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.production up -d --build
+# 3. In the tunnel's Routes tab, add a Published application: your domain → http://web:3000
+#
+# See docs/DEPLOYMENT.md, "Option C".
+services:
+  caddy:
+    # Not needed: the tunnel provides HTTPS. Start it only with --profile caddy.
+    profiles: ["caddy"]
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env.production}
+    depends_on: [web]
+    networks: [internal]
