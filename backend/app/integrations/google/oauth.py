@@ -24,7 +24,7 @@ USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 BASE_SCOPES = ["openid", "email"]
 # Least privilege per feature. Gmail: read mail + send (no delete, no settings).
 GMAIL_READONLY = "https://www.googleapis.com/auth/gmail.readonly"
-# Read plus label changes. AutoLife uses it only to mark messages read/unread; it never deletes.
+# Read plus label changes. Autolife uses it only to mark messages read/unread; it never deletes.
 GMAIL_MODIFY = "https://www.googleapis.com/auth/gmail.modify"
 GMAIL_SEND = "https://www.googleapis.com/auth/gmail.send"
 FEATURE_SCOPES: dict[str, list[str]] = {
@@ -32,6 +32,12 @@ FEATURE_SCOPES: dict[str, list[str]] = {
     "calendar": ["https://www.googleapis.com/auth/calendar.events"],
 }
 FEATURES = tuple(FEATURE_SCOPES)
+
+
+def available_features() -> tuple[str, ...]:
+    """Features this server offers through Google sign-in (Gmail only when enabled)."""
+    gmail = get_settings().google_gmail_enabled
+    return tuple(f for f in FEATURES if f != "gmail" or gmail)
 
 
 def scopes_for(features: list[str]) -> list[str]:

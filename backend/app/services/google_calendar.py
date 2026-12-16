@@ -1,8 +1,8 @@
-"""Two-way sync between a user's primary Google Calendar and AutoLife.
+"""Two-way sync between a user's primary Google Calendar and Autolife.
 
 Pull: incremental (Google sync tokens), run by the worker every few minutes, after connecting and
 on "Sync now". Google is the source of truth for events that came from it.
-Push: edits to a Google event in AutoLife go to Google *first*; the local copy changes only if
+Push: edits to a Google event in Autolife go to Google *first*; the local copy changes only if
 Google accepted the change, so the two never silently diverge. Changes the assistant proposes to
 existing events are approval-gated before they get here (consequential tools).
 """

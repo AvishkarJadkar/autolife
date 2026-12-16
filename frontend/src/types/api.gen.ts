@@ -337,7 +337,7 @@ export interface paths {
         post?: never;
         /**
          * Remove
-         * @description Stop using your own model and go back to AutoLife's (if the server has one).
+         * @description Stop using your own model and go back to Autolife's (if the server has one).
          */
         delete: operations["remove_api_v1_me_ai_delete"];
         options?: never;
@@ -2220,6 +2220,10 @@ export interface components {
             configured: boolean;
             /** Setup Message */
             setup_message: string | null;
+            /** Setup Detail */
+            setup_detail: string | null;
+            /** Features Available */
+            features_available: ("gmail" | "calendar")[];
             /** Redirect Uri */
             redirect_uri: string;
             account: components["schemas"]["GoogleAccountOut"] | null;

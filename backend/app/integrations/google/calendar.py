@@ -1,4 +1,4 @@
-"""Google Calendar REST API client and the mapping between Google events and AutoLife events.
+"""Google Calendar REST API client and the mapping between Google events and Autolife events.
 
 Docs: https://developers.google.com/calendar/api/v3/reference/events
 """
@@ -26,7 +26,7 @@ PAGE_SIZE = 250
 
 @dataclass
 class GoogleEvent:
-    """A Google event reduced to what AutoLife stores."""
+    """A Google event reduced to what Autolife stores."""
 
     id: str
     etag: str | None

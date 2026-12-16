@@ -260,7 +260,7 @@ function EventForm({
       {isGoogle && (
         <p className="bg-muted/40 text-muted-foreground -mt-2 rounded-lg border px-3 py-2 text-xs">
           From your Google Calendar. Changes to the details and time are saved to Google; colour and reminders stay in
-          AutoLife.
+          Autolife.
         </p>
       )}
       {!event && googleCal.connected && (
@@ -270,7 +270,7 @@ function EventForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="local">AutoLife only</SelectItem>
+              <SelectItem value="local">Autolife only</SelectItem>
               <SelectItem value="google">Google Calendar ({googleCal.account?.email})</SelectItem>
             </SelectContent>
           </Select>

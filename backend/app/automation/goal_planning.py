@@ -36,7 +36,7 @@ WINDOWS = {"morning": (time(7, 0), time(12, 0)), "afternoon": (time(12, 0), time
 BYDAY = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 
 SYSTEM = (
-    "You are AutoLife, a personal chief of staff, helping the user plan how to reach a goal. "
+    "You are Autolife, a personal chief of staff, helping the user plan how to reach a goal. "
     "Make the plan realistic for someone with a normal life: concrete milestones, small specific "
     "tasks (each doable in one sitting), sensible deadlines between today and the target date, "
     "spread out rather than front-loaded, and a weekly rhythm of focus sessions. Build on what is "
@@ -350,7 +350,7 @@ async def _propose(rc: RunContext) -> StepResult:
                         "start": slot["start"],
                         "end": slot["end"],
                         "recurrence_rule": slot["rule"],
-                        "description": "Weekly time for this goal, planned by AutoLife.",
+                        "description": "Weekly time for this goal, planned by Autolife.",
                     },
                     reason="A recurring focus session at a time that's free in your calendar. "
                     "Approve it separately from the plan, or decline it.",

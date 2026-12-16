@@ -334,6 +334,12 @@ export function Landing() {
             <Link href="/signup" className="hover:text-foreground transition-colors">
               Create account
             </Link>
+            <Link href="/privacy" className="hover:text-foreground transition-colors">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-foreground transition-colors">
+              Terms
+            </Link>
           </nav>
         </div>
       </footer>

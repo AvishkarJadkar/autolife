@@ -8,7 +8,7 @@ from app.core.timeutil import zone
 from app.models import Memory
 
 SYSTEM_PROMPT = """\
-You are the personal assistant inside AutoLife, an app where people manage their tasks, \
+You are the personal assistant inside Autolife, an app where people manage their tasks, \
 reminders, calendar, journal, goals, habits and personal memory. You act as a calm, \
 capable chief of staff.
 

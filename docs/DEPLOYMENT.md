@@ -101,6 +101,37 @@ available, as on AWS RDS, Cloud SQL, Azure, Neon, Supabase) and managed Redis 7.
 7. **Streaming:** assistant replies and live updates are long-lived streaming responses. Set the
    load balancer's idle timeout to at least 10 minutes and turn off response buffering.
 
+## Option C: your own computer, through Cloudflare Tunnel (free)
+
+For a personal install with no server to rent: the stack runs on a Windows, macOS or Linux
+machine with Docker, and Cloudflare Tunnel connects it to your domain. Nothing is opened to the
+internet (the tunnel connects outwards), there's no need for a fixed IP, and Cloudflare provides
+HTTPS. The site is only up while that machine is on and Docker is running.
+
+**Before you start:** a domain using Cloudflare's nameservers (free plan is enough), and Docker.
+
+1. Fill in `.env.production` as in Option A, with `DOMAIN=` your domain.
+2. Cloudflare dashboard → **Networking → Tunnels → Create a tunnel**, choose Cloudflared and name
+   it. From the install command it shows (any operating system), copy the token: the text
+   starting `eyJ`. Add it to `.env.production` as `TUNNEL_TOKEN=eyJ...`. Treat it like a password.
+3. Start the stack with the tunnel instead of Caddy:
+   ```bash
+   docker compose -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.production up -d --build
+   ```
+   The tunnel shows as **Healthy** in the dashboard within a minute.
+4. On the tunnel's **Routes** tab: **Add route → Published application**, subdomain empty, your
+   domain, service URL `http://web:3000`. Add a second route with subdomain `www` if you want it.
+   Cloudflare creates the DNS records itself; don't add A or CNAME records for those names.
+5. In Cloudflare, **SSL/TLS → Edge Certificates → Always Use HTTPS**: on.
+
+Use the same `-f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.production`
+flags for every command in the Day-to-day table. To keep the site up after a restart, set Docker
+Desktop to start when you sign in; the containers restart by themselves.
+
+Verified on `autolifeos.in` from a Windows laptop: health check, HTTPS with HSTS, sign-up and
+sign-in with secure cookies, tasks, a Weekly review run by the worker, and real visitor addresses
+reaching the API's rate limits.
+
 ## Google sign-in for Gmail and Calendar (optional)
 
 In Google Cloud Console → Credentials, add the redirect URI
@@ -138,8 +169,8 @@ E2E_BASE_URL=https://localhost:8443 E2E_IGNORE_HTTPS_ERRORS=1 npm run test:e2e  
 ```
 
 To try it yourself, add `HTTP_PORT=8080`, `HTTPS_PORT=8443` and `PUBLIC_PORT_SUFFIX=:8443` to
-`.env.production` with `DOMAIN=localhost`. A deployment on a real domain with a public
-certificate has not been tried from this repository yet.
+`.env.production` with `DOMAIN=localhost`. Option C has since run on a real
+domain; see that section.
 
 ## Troubleshooting
 

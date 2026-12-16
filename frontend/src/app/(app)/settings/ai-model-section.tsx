@@ -137,7 +137,7 @@ function AIModelForm({ settings }: { settings: Settings }) {
   const save = useMutation({
     mutationFn: () => api<Settings>("/me/ai", { method: "PUT", body: body() }),
     onSuccess: async () => {
-      toast.success("AI model saved. AutoLife will use it from now on.");
+      toast.success("AI model saved. Autolife will use it from now on.");
       await invalidate();
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -150,7 +150,7 @@ function AIModelForm({ settings }: { settings: Settings }) {
   const remove = useMutation({
     mutationFn: () => api<Settings>("/me/ai", { method: "DELETE" }),
     onSuccess: async () => {
-      toast.success(settings.server.available ? "Back to AutoLife's model" : "Your model was removed");
+      toast.success(settings.server.available ? "Back to Autolife's model" : "Your model was removed");
       await invalidate();
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -175,7 +175,7 @@ function AIModelForm({ settings }: { settings: Settings }) {
           <>
             {own && (
               <Button variant="ghost" size="sm" className="mr-auto" disabled={remove.isPending} onClick={() => remove.mutate()}>
-                {settings.server.available ? "Use AutoLife's model instead" : "Remove my model"}
+                {settings.server.available ? "Use Autolife's model instead" : "Remove my model"}
               </Button>
             )}
             <Button variant="outline" size="sm" disabled={missing || busy} onClick={() => runTest.mutate()}>
@@ -213,10 +213,10 @@ function AIModelForm({ settings }: { settings: Settings }) {
             hint={
               provider === "ollama" ? (
                 settings.private_urls_allowed ? (
-                  <>Ollama&apos;s OpenAI-compatible address. On the computer running AutoLife this is usually the default.</>
+                  <>Ollama&apos;s OpenAI-compatible address. On the computer running Autolife this is usually the default.</>
                 ) : (
                   <>
-                    This AutoLife server is online, so it can&apos;t reach <code>localhost</code> on your computer. Share
+                    This Autolife server is online, so it can&apos;t reach <code>localhost</code> on your computer. Share
                     Ollama through a tunnel (for example Cloudflare Tunnel or ngrok) and paste its https address,
                     ending in <code>/v1</code>.
                   </>
@@ -299,7 +299,7 @@ function CurrentModel({ settings }: { settings: Settings }) {
   const text = own
     ? `Your own model: ${own.label} (${own.model})`
     : settings.server.available
-      ? `AutoLife's model: ${settings.server.model}`
+      ? `Autolife's model: ${settings.server.model}`
       : "No AI model connected yet. Add your own below.";
   return (
     <div className="flex items-center gap-3 text-sm">

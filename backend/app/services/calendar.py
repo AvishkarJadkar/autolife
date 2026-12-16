@@ -269,7 +269,7 @@ class CalendarService:
         )
 
 
-# Fields that live in Google too; colour, reminders and task links are AutoLife-only.
+# Fields that live in Google too; colour, reminders and task links are Autolife-only.
 GOOGLE_KEYS = {
     "title", "description", "location", "start_at", "end_at", "all_day", "recurrence_rule",
 }  # fmt: skip

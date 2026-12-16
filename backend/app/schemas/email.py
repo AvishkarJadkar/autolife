@@ -101,7 +101,7 @@ class ReadStateIn(BaseModel):
 class ReadStateOut(BaseModel):
     unread: bool
     # False when the Google connection predates the gmail.modify permission: the change
-    # only shows in AutoLife until you reconnect Google.
+    # only shows in Autolife until you reconnect Google.
     synced_to_gmail: bool
 
 

@@ -175,7 +175,7 @@ function NotConfigured({ message }: { message: string }) {
             <Link href="/settings?tab=ai">Connect a model</Link>
           </Button>
           <p className="text-muted-foreground text-xs">
-            Use Ollama on your computer for free, or your own OpenAI, Claude or Gemini key. Everything else in AutoLife
+            Use Ollama on your computer for free, or your own OpenAI, Claude or Gemini key. Everything else in Autolife
             works without a model.
           </p>
         </div>

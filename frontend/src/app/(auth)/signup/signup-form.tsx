@@ -113,6 +113,17 @@ export function SignupForm() {
           {pending && <Loader2 className="animate-spin" />}
           Create account
         </Button>
+        <p className="text-muted-foreground text-center text-xs">
+          By creating an account you agree to the{" "}
+          <Link href="/terms" className="text-foreground underline underline-offset-2">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="text-foreground underline underline-offset-2">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
       <p className="text-muted-foreground text-center text-sm">
         Already have an account?{" "}

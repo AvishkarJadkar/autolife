@@ -29,6 +29,8 @@ def google(monkeypatch, settings):
         monkeypatch.setattr(target, "google_client_id", fake.client_id)
         monkeypatch.setattr(target, "google_client_secret", SecretStr(fake.client_secret))
         monkeypatch.setattr(target, "token_encryption_key", key)
+        # Most tests here exercise Gmail; the Calendar-only default has its own tests below.
+        monkeypatch.setattr(target, "google_gmail_enabled", True)
     set_transport(httpx.MockTransport(fake.handle))
     yield fake
     set_transport(None)
@@ -57,12 +59,36 @@ def redirect_params(r: httpx.Response) -> dict[str, str]:
 async def test_requires_setup_without_credentials(authed):
     r = await authed.get(f"{API}/integrations")
     g = r.json()["google"]
-    assert g["configured"] is False and "GOOGLE_CLIENT_ID" in g["setup_message"]
+    assert g["configured"] is False and "GOOGLE_CLIENT_ID" in g["setup_detail"]
+    # People using the app get plain words, not setting names.
+    assert "GOOGLE" not in g["setup_message"]
     assert g["account"] is None
     r = await authed.post(f"{API}/integrations/google/connect", json={"features": ["gmail"]})
     assert r.status_code == 503 and r.json()["error"]["code"] == "google_not_configured"
     r = await authed.get(f"{API}/email/threads")
     assert r.status_code == 503
+
+
+async def test_gmail_is_off_by_default(authed, google, monkeypatch, settings):
+    for target in (get_settings(), settings):
+        monkeypatch.setattr(target, "google_gmail_enabled", False)
+    g = (await authed.get(f"{API}/integrations")).json()["google"]
+    assert g["features_available"] == ["calendar"]
+
+    r = await authed.post(f"{API}/integrations/google/connect", json={"features": ["gmail"]})
+    assert r.status_code == 400 and r.json()["error"]["code"] == "feature_unavailable"
+
+    # Calendar alone connects, and Google is asked for Calendar access only.
+    r = await authed.post(f"{API}/integrations/google/connect", json={"features": ["calendar"]})
+    scope = parse_qs(urlparse(r.json()["authorization_url"]).query)["scope"][0]
+    assert "calendar.events" in scope and "gmail" not in scope
+    assert redirect_params(await connect(authed, google, ("calendar",)))["google"] == "connected"
+    account = (await authed.get(f"{API}/integrations")).json()["google"]["account"]
+    assert account["features"] == ["calendar"]
+
+    # Email features refuse plainly instead of asking to connect Gmail.
+    r = await authed.get(f"{API}/email/threads")
+    assert r.status_code == 503 and "isn't available" in r.json()["error"]["message"]
 
 
 async def test_connect_flow_stores_encrypted_tokens(authed, google):
@@ -444,7 +470,7 @@ async def test_edits_go_to_google_first(authed, google):
     assert r.status_code == 200, r.text
     assert google.events["one"]["summary"] == "Dentist checkup"
 
-    # Colour is AutoLife-only: no call to Google.
+    # Colour is Autolife-only: no call to Google.
     before = len(google.calls)
     r = await authed.patch(f"{API}/calendar/events/{ev.id}", json={"color": "rose"})
     assert r.status_code == 200 and len(google.calls) == before
@@ -658,5 +684,5 @@ async def test_deleting_account_revokes_google_and_drops_cached_mail(authed, goo
         "DELETE", f"{API}/me", json={"password": PASSWORD, "confirm": "DELETE"}
     )
     assert r.status_code in (200, 204), r.text
-    assert google.revoked  # AutoLife no longer listed under the user's Google connections
+    assert google.revoked  # Autolife no longer listed under the user's Google connections
     assert [k async for k in get_redis().scan_iter(match="gmail:meta:*")] == []

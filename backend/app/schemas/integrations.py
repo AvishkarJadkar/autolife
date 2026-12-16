@@ -14,7 +14,7 @@ class GoogleAccountOut(BaseModel):
     connected_at: datetime
     calendar_synced_at: datetime | None
     calendar_sync_error: str | None
-    # False for accounts connected before AutoLife asked for gmail.modify: reconnect to sync
+    # False for accounts connected before Autolife asked for gmail.modify: reconnect to sync
     # read/unread with Gmail.
     gmail_read_sync: bool
 
@@ -22,7 +22,12 @@ class GoogleAccountOut(BaseModel):
 class GoogleIntegrationOut(BaseModel):
     # Server has an OAuth client and an encryption key; otherwise the UI shows "requires setup".
     configured: bool
+    # For people using the app: why Google can't be connected yet, in plain words.
     setup_message: str | None
+    # For whoever runs the server: which settings are missing.
+    setup_detail: str | None
+    # What Google sign-in offers on this server (Gmail only when GOOGLE_GMAIL_ENABLED is on).
+    features_available: list[GoogleFeature]
     redirect_uri: str
     account: GoogleAccountOut | None
 

@@ -1,4 +1,4 @@
-"""An in-process fake of the Google endpoints AutoLife uses (OAuth, userinfo, Gmail, Calendar).
+"""An in-process fake of the Google endpoints Autolife uses (OAuth, userinfo, Gmail, Calendar).
 
 Installed with `app.integrations.google.http.set_transport(httpx.MockTransport(fake.handle))`,
 so tests exercise the real HTTP code paths (URLs, params, headers, bodies) without the network.
