@@ -107,6 +107,8 @@ export function EmailView() {
   if (!gmail.connected) {
     const google = gmail.google!;
     const reauth = gmail.account?.status === "reauth_required" && gmail.account.features.includes("gmail");
+    // Gmail through Google sign-in can be off on this server, or Google not set up at all.
+    const unavailable = !google.configured || !google.features_available.includes("gmail");
     return (
       <Page>
         {header}
@@ -114,23 +116,25 @@ export function EmailView() {
           <EmptyState
             icon={reauth ? CircleAlert : Mail}
             title={
-              !google.configured
-                ? "Gmail requires setup"
+              unavailable
+                ? "Gmail isn't available yet"
                 : reauth
                   ? "Reconnect Google to keep using Gmail"
                   : "Connect Gmail"
             }
             description={
-              !google.configured
-                ? "Google sign-in isn't configured on this server yet. The README explains how to add Google OAuth credentials."
+              unavailable
+                ? "Connecting Gmail isn't available on this site yet. Tasks, calendar and everything else work without it."
                 : reauth
                   ? "Google no longer accepts AutoLife's saved sign-in (it may have been revoked or expired)."
                   : "See what needs a reply, get thread summaries, turn emails into tasks and send replies you approve."
             }
             action={
-              <Button asChild size="sm" variant={google.configured ? "default" : "outline"}>
-                <Link href="/settings?tab=connections">{google.configured ? "Open Connections" : "View setup"}</Link>
-              </Button>
+              unavailable ? undefined : (
+                <Button asChild size="sm">
+                  <Link href="/settings?tab=connections">Open Connections</Link>
+                </Button>
+              )
             }
           />
         </div>

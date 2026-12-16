@@ -60,6 +60,8 @@ async def get_google_account(db: AsyncSession, user_id: uuid.UUID) -> ConnectedA
 async def require_google(db: AsyncSession, user_id: uuid.UUID, feature: str) -> ConnectedAccount:
     """The user's Google account with `feature` connected and usable, or a clear error."""
     label = FEATURE_LABELS[feature]
+    if feature not in oauth.available_features():
+        raise GoogleNotConfigured(f"{label} isn't available on this server.")
     if not get_settings().google_configured:
         raise GoogleNotConfigured(
             f"{label} isn't set up on this server yet (Google OAuth credentials are missing)."
@@ -94,6 +96,10 @@ async def start_google_connect(
         )
     if not features:
         raise AppError("Choose at least one feature to connect.", code="no_features")
+    unavailable = [f for f in features if f not in oauth.available_features()]
+    if unavailable:
+        names = " and ".join(FEATURE_LABELS[f] for f in unavailable)
+        raise AppError(f"{names} isn't available on this server.", code="feature_unavailable")
     state = secrets.token_urlsafe(32)
     verifier, challenge = oauth.new_pkce()
     payload = {"user_id": str(ctx.user_id), "features": features, "verifier": verifier}
@@ -129,7 +135,11 @@ async def complete_google_connect(
     account = await get_google_account(db, ctx.user_id)
     previously = set(account.features) if account else set()
     granted = oauth.features_granted(tokens.scopes)
-    features = [f for f in oauth.FEATURES if f in granted and (f in requested or f in previously)]
+    features = [
+        f
+        for f in oauth.available_features()
+        if f in granted and (f in requested or f in previously)
+    ]
     missing = [f for f in requested if f not in granted]
     if not features:
         raise AppError(

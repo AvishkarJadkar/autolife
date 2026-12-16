@@ -2220,6 +2220,10 @@ export interface components {
             configured: boolean;
             /** Setup Message */
             setup_message: string | null;
+            /** Setup Detail */
+            setup_detail: string | null;
+            /** Features Available */
+            features_available: ("gmail" | "calendar")[];
             /** Redirect Uri */
             redirect_uri: string;
             account: components["schemas"]["GoogleAccountOut"] | null;

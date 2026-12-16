@@ -58,6 +58,9 @@ export function ConnectionsSection() {
   const google = integrations.data.google;
   const account = google.account;
   const now = new Date();
+  // Only what this server offers through Google sign-in (Gmail can be turned off server-side).
+  const offered = FEATURES.filter((f) => google.features_available.includes(f.id));
+  const chosen = selected.filter((id) => google.features_available.includes(id));
 
   const startConnect = (features: GoogleFeature[]) =>
     connect.mutate(features, { onError: (e) => toast.error(errorMessage(e)) });
@@ -66,7 +69,7 @@ export function ConnectionsSection() {
     <div className="grid gap-6">
       <SettingsCard
         title="Google"
-        description="Connect Gmail and Google Calendar. Your Google password and access tokens never reach this browser or the assistant."
+        description={`Connect ${offered.map((f) => f.label).join(" and ") || "Google"}. Your Google password and access tokens never reach this browser or the assistant.`}
         footer={
           account ? (
             <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setConfirmDisconnect(true)}>
@@ -76,17 +79,24 @@ export function ConnectionsSection() {
         }
       >
         {!google.configured ? (
-          <div className="bg-warning/8 grid gap-2 rounded-lg p-4 text-sm">
+          <div className="bg-muted/50 grid gap-2 rounded-lg p-4 text-sm">
             <p className="flex items-center gap-2 font-medium">
-              <AlertTriangle className="size-4 text-warning" /> Requires setup on the server
+              <AlertTriangle className="text-muted-foreground size-4" /> Not available yet
             </p>
             <p className="text-muted-foreground">{google.setup_message}</p>
-            <p className="text-muted-foreground">
-              Create an OAuth client in Google Cloud Console (Gmail API and Google Calendar API enabled) with this
-              redirect URI, then set the variables in <code className="text-foreground">.env</code> and restart the
-              API. The README has step-by-step instructions.
-            </p>
-            <code className="bg-background w-fit rounded-md border px-2 py-1 text-xs">{google.redirect_uri}</code>
+            {/* Setting names are only useful to whoever runs the server, so they stay folded away. */}
+            <details className="text-muted-foreground text-xs">
+              <summary className="hover:text-foreground w-fit cursor-pointer">Running this server yourself?</summary>
+              <div className="mt-2 grid gap-2">
+                <p>{google.setup_detail}</p>
+                <p>
+                  Create an OAuth client in Google Cloud Console with this redirect URI, set the variables in{" "}
+                  <code className="text-foreground">.env</code> and restart the API. The README has step-by-step
+                  instructions.
+                </p>
+                <code className="bg-background w-fit rounded-md border px-2 py-1">{google.redirect_uri}</code>
+              </div>
+            </details>
           </div>
         ) : account ? (
           <div className="grid gap-4">
@@ -109,7 +119,7 @@ export function ConnectionsSection() {
               </div>
             )}
             <ul className="divide-hairline rule-t rule-b divide-y">
-              {FEATURES.map((f) => {
+              {offered.map((f) => {
                 const on = account.features.includes(f.id);
                 return (
                   <li key={f.id} className="flex flex-wrap items-start gap-3 p-3">
@@ -171,7 +181,7 @@ export function ConnectionsSection() {
           <div className="grid gap-4">
             <fieldset className="grid gap-2">
               <legend className="sr-only">Choose what to connect</legend>
-              {FEATURES.map((f) => (
+              {offered.map((f) => (
                 <label key={f.id} className="hover:bg-muted/40 flex cursor-pointer items-start gap-3 rounded-lg border p-3">
                   <Checkbox
                     className="mt-0.5"
@@ -191,7 +201,7 @@ export function ConnectionsSection() {
               ))}
             </fieldset>
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={() => startConnect(selected)} disabled={!selected.length || connect.isPending}>
+              <Button onClick={() => startConnect(chosen)} disabled={!chosen.length || connect.isPending}>
                 {connect.isPending ? <Loader2 className="animate-spin" /> : <ExternalLink />} Connect with Google
               </Button>
               <span className="text-muted-foreground text-xs">You&apos;ll confirm the access on Google&apos;s page.</span>

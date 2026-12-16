@@ -71,6 +71,11 @@ class Settings(BaseSettings):
     # Fernet key(s) for OAuth tokens at rest; comma-separated, newest first, for rotation.
     token_encryption_key: SecretStr | None = None
     google_calendar_sync_minutes: int = 1
+    # Offer Gmail through Google sign-in. Off by default: Gmail's scopes are "restricted", so a
+    # public app needs Google's paid security assessment for them, and leaving them out lets the
+    # app pass Google's free verification with Calendar alone. Turn on for a personal install
+    # whose OAuth app stays in Testing mode, or once the assessment is done.
+    google_gmail_enabled: bool = False
 
     # ── Email (SMTP) ───────────────────────────────────────────
     # Outgoing mail for address verification and email notifications. Without SMTP_HOST and

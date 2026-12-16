@@ -265,6 +265,7 @@ frontend.
 | `GOOGLE_REDIRECT_URI` | Defaults to `{APP_BASE_URL}/api/v1/integrations/google/callback`. |
 | `TOKEN_ENCRYPTION_KEY` | Fernet key(s) encrypting Google tokens and users' AI API keys. Comma-separate to rotate (newest first). |
 | `GOOGLE_CALENDAR_SYNC_MINUTES` | Background Calendar pull interval in the worker (default 1). |
+| `GOOGLE_GMAIL_ENABLED` | Also offer Gmail through Google sign-in (default `false`: Calendar only). See below. |
 
 ### Email (optional)
 
@@ -332,10 +333,10 @@ Verified end to end against real Google APIs.
 
 1. Create a project in the [Google Cloud Console](https://console.cloud.google.com/).
 2. **APIs & Services → Library:** enable the **Gmail API** and the **Google Calendar API**.
-3. **OAuth consent screen:** user type **External**; add the scopes `openid`,
-   `.../auth/userinfo.email`, `.../auth/gmail.readonly`, `.../auth/gmail.send` and
-   `.../auth/calendar.events`. While the app is in **Testing**, add your account under
-   **Test users**.
+3. **OAuth consent screen** (Google Auth Platform): audience **External**; under **Data access**
+   add `openid`, `.../auth/userinfo.email` and `.../auth/calendar.events`. With
+   `GOOGLE_GMAIL_ENABLED=true` also add `.../auth/gmail.modify` and `.../auth/gmail.send`. While
+   the app is in **Testing**, add your account under **Test users**.
 4. **Credentials → Create credentials → OAuth client ID:** type **Web application**, redirect URI
    `http://localhost:3000/api/v1/integrations/google/callback` (or your `APP_BASE_URL` +
    `/api/v1/integrations/google/callback`).
@@ -343,9 +344,12 @@ Verified end to end against real Google APIs.
    the worker.
 6. In the app: **Settings → Connections → Connect with Google**, choosing Gmail and/or Calendar.
 
-Gmail's read scope is a Google *restricted* scope: a public app needs Google's verification. For
-personal use, keep the app in Testing mode; Google then expires refresh tokens after 7 days and
-the app asks you to reconnect.
+**Calendar only, by default.** Calendar's scope is *sensitive*: Google verifies a public app for
+it for free (it needs the public `/privacy` page, which links Google's Limited Use policy, a
+verified domain and a short demo video). Gmail's scopes are *restricted*: a public app needs a paid
+security assessment, so Gmail through Google sign-in is off unless `GOOGLE_GMAIL_ENABLED=true`.
+That suits a personal install whose OAuth app stays in **Testing** mode, where Google expires
+refresh tokens after 7 days and the app asks you to reconnect.
 
 ### How it works
 

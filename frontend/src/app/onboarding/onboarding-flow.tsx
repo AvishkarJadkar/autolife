@@ -28,11 +28,13 @@ import {
   useUpdatePreferences,
   useUpdateProfile,
 } from "@/hooks/use-user";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, isUnauthenticated } from "@/lib/api";
 import { FOCUS_AREAS, LIFESTYLES, WEEKDAYS } from "@/lib/profile-options";
 import { canonicalTimezone } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { FocusArea, Lifestyle, Theme, User } from "@/types";
+import { useIntegrations } from "@/features/integrations/api";
 
 const STEPS = ["About you", "Your time", "Preferences", "Connections", "Ready"] as const;
 
@@ -281,14 +283,7 @@ function Wizard({ user }: { user: User }) {
               title="Connections"
               description="Autolife works fully on its own. Connecting accounts is optional and can be done any time from Settings."
             >
-              <div className="bg-card ring-hairline divide-hairline divide-y rounded-xl ring-1">
-                <ConnectionRow icon={Mail} name="Gmail" description="Triage your inbox and draft replies for your approval." />
-                <ConnectionRow icon={CalendarDays} name="Google Calendar" description="See your meetings and plan around them." />
-              </div>
-              <p className="text-muted-foreground text-xs">
-                Connect them any time from Settings → Connections. You&apos;ll confirm exactly what AutoLife can access on
-                Google&apos;s own page, and emails are only ever sent after you approve them.
-              </p>
+              <ConnectionsOffered />
             </StepShell>
           )}
 
@@ -339,6 +334,36 @@ function StepShell({ title, description, children }: { title: string; descriptio
       </div>
       {children}
     </section>
+  );
+}
+
+/** The Google connections this server actually offers; nothing is promised that isn't there. */
+function ConnectionsOffered() {
+  const integrations = useIntegrations();
+  if (integrations.isPending) return <Skeleton className="h-20 rounded-xl" />;
+  const google = integrations.data?.google;
+  const offered = google?.configured ? google.features_available : [];
+  if (!offered.length)
+    return (
+      <p className="text-muted-foreground text-sm">
+        Connecting Google isn&apos;t available on this site yet. Everything in AutoLife works without it.
+      </p>
+    );
+  return (
+    <>
+      <div className="bg-card ring-hairline divide-hairline divide-y rounded-xl ring-1">
+        {offered.includes("gmail") && (
+          <ConnectionRow icon={Mail} name="Gmail" description="Triage your inbox and draft replies for your approval." />
+        )}
+        {offered.includes("calendar") && (
+          <ConnectionRow icon={CalendarDays} name="Google Calendar" description="See your meetings and plan around them." />
+        )}
+      </div>
+      <p className="text-muted-foreground text-xs">
+        Connect any time from Settings → Connections. You&apos;ll confirm exactly what AutoLife can access on Google&apos;s
+        own page{offered.includes("gmail") ? ", and emails are only ever sent after you approve them" : ""}.
+      </p>
+    </>
   );
 }
 

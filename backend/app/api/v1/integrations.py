@@ -11,6 +11,7 @@ from app.core.crypto import encryption_ready
 from app.core.errors import AppError
 from app.core.rate_limit import enforce_rate_limit
 from app.core.timeutil import utcnow
+from app.integrations.google import oauth
 from app.integrations.google.oauth import can_sync_read_state
 from app.schemas.integrations import (
     CalendarSyncOut,
@@ -38,15 +39,22 @@ SETTINGS_PAGE = "/settings"
 @router.get("/integrations", response_model=IntegrationsOut)
 async def integrations(db: DB, ctx: Ctx, settings: AppSettings) -> IntegrationsOut:
     account = await get_google_account(db, ctx.user_id)
-    setup = None
+    detail = None
     if not settings.google_configured:
-        setup = "Google OAuth credentials (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) aren't set."
+        detail = "Google OAuth credentials (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) aren't set."
     elif not encryption_ready():
-        setup = "TOKEN_ENCRYPTION_KEY isn't set, so credentials can't be stored securely."
+        detail = "TOKEN_ENCRYPTION_KEY isn't set, so credentials can't be stored securely."
     return IntegrationsOut(
         google=GoogleIntegrationOut(
-            configured=setup is None,
-            setup_message=setup,
+            configured=detail is None,
+            setup_message=(
+                "Connecting Google isn't available on this site yet. Everything else works "
+                "without it."
+                if detail
+                else None
+            ),
+            setup_detail=detail,
+            features_available=list(oauth.available_features()),  # type: ignore[arg-type]
             redirect_uri=settings.resolved_google_redirect_uri,
             account=GoogleAccountOut(
                 email=account.email,

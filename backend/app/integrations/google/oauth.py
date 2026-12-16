@@ -34,6 +34,12 @@ FEATURE_SCOPES: dict[str, list[str]] = {
 FEATURES = tuple(FEATURE_SCOPES)
 
 
+def available_features() -> tuple[str, ...]:
+    """Features this server offers through Google sign-in (Gmail only when enabled)."""
+    gmail = get_settings().google_gmail_enabled
+    return tuple(f for f in FEATURES if f != "gmail" or gmail)
+
+
 def scopes_for(features: list[str]) -> list[str]:
     out = list(BASE_SCOPES)
     for f in features:
